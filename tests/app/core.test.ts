@@ -62,9 +62,9 @@ describe('replies', () => {
 
   it('rejects a state with a missing or mistyped key', () => {
     const good = {
-      game: { id: ID, code: '12345678', title: 'T', mode: 'blind', phase: 'lobby', rev: 3 },
-      players: [{ seat: 1, nickname: 'A', host: true }],
-      me: { seat: 1, host: true },
+      game: { id: ID, code: '12345678', title: 'T', mode: 'blind', phase: 'lobby', rev: 3, beers: 0 },
+      players: [{ seat: 1, nickname: 'A', host: true, role: null, rated: 0, locked: false }],
+      me: { seat: 1, host: true, role: null },
     }
     expect(parseState(good)).toEqual(good)
     expect(parseState({ ...good, me: null })?.me).toBeNull()
@@ -109,5 +109,22 @@ describe('the source', () => {
       })
     const offenders = walk(join(process.cwd(), 'src')).filter((file) => banned.test(readFileSync(file, 'utf8')))
     expect(offenders).toEqual([])
+  })
+})
+
+describe('my list', () => {
+  it('sorts by score and keeps the chosen order between equal scores', async () => {
+    const { myList, moveInList } = await import('../../src/core/mylist.ts')
+    const scores = [
+      { number: 1, score: 3 },
+      { number: 2, score: 5 },
+      { number: 3, score: 3 },
+    ]
+    expect(myList(scores, []).map((s) => s.number)).toEqual([2, 1, 3])
+    expect(myList(scores, [3, 1]).map((s) => s.number)).toEqual([2, 3, 1])
+    const list = myList(scores, [])
+    expect(moveInList(list, 2, -1)).toEqual([2, 3, 1])
+    expect(moveInList(list, 1, -1)).toBeNull()
+    expect(moveInList(list, 2, 1)).toBeNull()
   })
 })

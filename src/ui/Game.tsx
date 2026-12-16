@@ -1,14 +1,13 @@
 import { useState } from 'react'
-import { cmd } from '../backend/cmd.ts'
 import { formatCode } from '../core/names.ts'
-import { stateOf } from '../core/reply.ts'
-import type { GameState, Player } from '../core/reply.ts'
+import type { GameState } from '../core/reply.ts'
 import { href, isGameId } from '../core/route.ts'
 import { errorText, fill, t } from '../core/texts.ts'
 import { readMyGames } from '../game/myGames.ts'
 import { useGame } from '../game/useGame.ts'
-import type { GameView } from '../game/useGame.ts'
-import { ConfirmDialog, Notice, QrCode } from './parts.tsx'
+import { Lobby } from './Lobby.tsx'
+import { Notice, QrCode } from './parts.tsx'
+import { Results, Shuffling, Tasting, Wrapping } from './Play.tsx'
 
 export function GameScreen({ id, invite }: { id: string; invite: boolean }) {
   // Remember the code before a «Gone» answer removes the game from the list.
@@ -28,94 +27,19 @@ function Connected({ id, invite, knownCode }: { id: string; invite: boolean; kno
     )
   }
   const state = view.state
-  if (state.game.phase !== 'lobby') return <Started state={state} />
   if (invite && state.game.code !== null) return <Invite state={state} />
-  return <Lobby view={view} state={state} />
-}
-
-function Lobby({ view, state }: { view: GameView; state: GameState }) {
-  const [removing, setRemoving] = useState<Player | null>(null)
-  const [starting, setStarting] = useState(false)
-  const [failure, setFailure] = useState<string | null>(null)
-  const isHost = state.me?.host === true
-  const me = state.players.find((p) => p.seat === state.me?.seat)
-
-  async function run(name: string, args: Record<string, unknown>) {
-    setFailure(null)
-    const reply = stateOf(await cmd(name, { game: state.game.id, ...args }))
-    if (reply.ok) view.apply(reply.result)
-    else if (reply.code !== 'not_found') setFailure(errorText(reply.code))
+  switch (state.game.phase) {
+    case 'lobby':
+      return <Lobby view={view} state={state} />
+    case 'wrapping':
+      return <Wrapping view={view} state={state} />
+    case 'shuffling':
+      return <Shuffling view={view} state={state} />
+    case 'tasting':
+      return <Tasting view={view} state={state} />
+    case 'revealed':
+      return <Results view={view} state={state} />
   }
-
-  const count = state.players.length
-  return (
-    <main className="shell">
-      <h1>{state.game.title}</h1>
-      <p className="lead">{isHost ? t['lobby.hostLead'] : fill(t['lobby.playerLead'], { name: me?.nickname ?? '' })}</p>
-      {view.problem && <Notice tone="error">{errorText(view.problem)}</Notice>}
-      {view.slow && !view.problem && <Notice>{t['lobby.slow']}</Notice>}
-      {failure && <Notice tone="error">{failure}</Notice>}
-
-      <h2>{fill(t['lobby.players'], { count })}</h2>
-      <ul className="list" aria-live="polite">
-        {state.players.map((p) => (
-          <li key={p.seat} className="list-row">
-            <span className="grow">
-              {p.nickname}
-              {p.host && <span className="tag">{t['lobby.markHost']}</span>}
-              {p.seat === state.me?.seat && <span className="tag">{t['lobby.markYou']}</span>}
-            </span>
-            {isHost && !p.host && (
-              <button type="button" className="button small secondary" onClick={() => setRemoving(p)}>
-                {t['lobby.remove']}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-
-      <div className="stack">
-        <a className="button secondary" href={href({ name: 'invite', id: state.game.id })}>
-          {t['lobby.invite']}
-        </a>
-        {isHost && (
-          <button type="button" className="button" onClick={() => setStarting(true)}>
-            {t['lobby.start']}
-          </button>
-        )}
-      </div>
-
-      <ConfirmDialog
-        open={removing !== null}
-        title={fill(t['lobby.removeTitle'], { name: removing?.nickname ?? '' })}
-        yes={t['lobby.removeYes']}
-        onNo={() => setRemoving(null)}
-        onYes={() => {
-          const seat = removing?.seat
-          setRemoving(null)
-          if (seat !== undefined) void run('remove_player', { seat })
-        }}
-      >
-        <p>{fill(t['lobby.removeBody'], { name: removing?.nickname ?? '' })}</p>
-      </ConfirmDialog>
-
-      <ConfirmDialog
-        open={starting}
-        title={t['lobby.startTitle']}
-        yes={t['lobby.startYes']}
-        no={t['lobby.startNo']}
-        onNo={() => setStarting(false)}
-        onYes={() => {
-          setStarting(false)
-          void run('start_game', {})
-        }}
-      >
-        <p>{t['lobby.startBody']}</p>
-        {count < 3 && <p className="warn">{t['lobby.warnUnder3']}</p>}
-        {count === 3 && <p className="warn">{t['lobby.warn3']}</p>}
-      </ConfirmDialog>
-    </main>
-  )
 }
 
 function Invite({ state }: { state: GameState }) {
@@ -164,19 +88,6 @@ function Invite({ state }: { state: GameState }) {
       <p className="small-print">{t['invite.note']}</p>
       <a className="button secondary" href={href({ name: 'game', id: state.game.id })}>
         {t['invite.back']}
-      </a>
-    </main>
-  )
-}
-
-function Started({ state }: { state: GameState }) {
-  return (
-    <main className="shell">
-      <p className="eyebrow">{state.game.title}</p>
-      <h1>{t['started.heading']}</h1>
-      <p>{t['started.body']}</p>
-      <a className="button secondary" href={href({ name: 'home' })}>
-        {t['common.home']}
       </a>
     </main>
   )

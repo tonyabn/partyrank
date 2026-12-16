@@ -18,21 +18,109 @@ export type ErrorCode = ServerCode | (typeof CLIENT_CODES)[number]
 
 export type Reply<T = unknown> = { ok: true; result: T } | { ok: false; code: ErrorCode }
 
+export type Role = 'wrapper' | 'shuffler' | null
+export type Phase = 'lobby' | 'wrapping' | 'shuffling' | 'tasting' | 'revealed'
+
 export interface Player {
   seat: number
   nickname: string
   host: boolean
+  role: Role
+  rated: number
+  locked: boolean
+}
+
+export interface Score {
+  number: number
+  score: number
+}
+
+export interface Standing {
+  player: string
+  place: number
+  bompoeng: number
+}
+
+/** The parts of app.score's result the results page uses. */
+export interface ScoreResult {
+  itemsInPlay: number[]
+  groupPlace: number[]
+  standings: Standing[]
+  winners: string[]
+  decidedBy: string | null
+  maxBompoeng: number | null
 }
 
 export interface GameState {
-  game: { id: string; code: string | null; title: string; mode: string; phase: string; rev: number }
+  game: { id: string; code: string | null; title: string; mode: string; phase: Phase; rev: number; beers: number }
   players: Player[]
-  me: { seat: number; host: boolean } | null
+  me: { seat: number; host: boolean; role: Role } | null
+  /** Host only, before the reveal: the beer names, alphabetical. */
+  beers?: string[]
+  progress?: { done: number; total: number }
+  wrap?: { current: { letter: string; name: string } | null; left: number; wrapped: { letter: string; name: string }[] }
+  shuffle?: {
+    started: boolean
+    letters: string[]
+    current: { number: number; letter: string } | null
+    pairs: { number: number; letter: string }[]
+  }
+  mine?: { scores: Score[]; order: number[]; locked: boolean }
+  reveal?: {
+    beers: { number: number; name: string; letter: string }[]
+    scores: { seat: number; scores: Score[] }[]
+    result: ScoreResult | null
+  }
 }
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const isStr = (v: unknown): v is string => typeof v === 'string'
+const PHASES: readonly string[] = ['lobby', 'wrapping', 'shuffling', 'tasting', 'revealed']
+
+class Bad extends Error {}
+function need<T>(ok: boolean, value: T): T {
+  if (!ok) throw new Bad()
+  return value
+}
+function list<T>(v: unknown, item: (x: unknown) => T): T[] {
+  return need(Array.isArray(v), v as unknown[]).map(item)
+}
+const role = (v: unknown): Role => need(v === null || v === 'wrapper' || v === 'shuffler', v as Role)
+const score = (v: unknown): Score => {
+  const o = need(isObj(v), v as Obj)
+  return { number: need(isInt(o.number), o.number as number), score: need(isInt(o.score), o.score as number) }
+}
+const letterName = (v: unknown) => {
+  const o = need(isObj(v), v as Obj)
+  return { letter: need(isStr(o.letter), o.letter as string), name: need(isStr(o.name), o.name as string) }
+}
+const numberLetter = (v: unknown) => {
+  const o = need(isObj(v), v as Obj)
+  return { number: need(isInt(o.number), o.number as number), letter: need(isStr(o.letter), o.letter as string) }
+}
+
+function parseResult(v: unknown): ScoreResult | null {
+  if (v === null || v === undefined) return null
+  const o = need(isObj(v), v as Obj)
+  return {
+    itemsInPlay: list(o.itemsInPlay, (x) => need(isInt(x), x as number)),
+    groupPlace: list(o.groupPlace, (x) => need(isNum(x), x as number)),
+    standings: list(o.standings, (x) => {
+      const s = need(isObj(x), x as Obj)
+      return {
+        player: need(isStr(s.player), s.player as string),
+        place: need(isNum(s.place), s.place as number),
+        bompoeng: need(isNum(s.bompoeng), s.bompoeng as number),
+      }
+    }),
+    winners: list(o.winners ?? [], (x) => need(isStr(x), x as string)),
+    decidedBy: isStr(o.decidedBy) ? o.decidedBy : null,
+    maxBompoeng: isNum(o.maxBompoeng) ? o.maxBompoeng : null,
+  }
+}
 
 export function parseReply(body: unknown): Reply {
   if (isObj(body) && body.ok === true && 'result' in body) return { ok: true, result: body.result }
@@ -42,35 +130,86 @@ export function parseReply(body: unknown): Reply {
   return { ok: false, code: 'internal' }
 }
 
-function parsePlayer(v: unknown): Player | null {
-  if (!isObj(v) || !isInt(v.seat) || typeof v.nickname !== 'string' || typeof v.host !== 'boolean') return null
-  return { seat: v.seat, nickname: v.nickname, host: v.host }
-}
-
 export function parseState(v: unknown): GameState | null {
-  if (!isObj(v) || !isObj(v.game) || !Array.isArray(v.players)) return null
-  const g = v.game
-  if (
-    typeof g.id !== 'string' ||
-    !(g.code === null || typeof g.code === 'string') ||
-    typeof g.title !== 'string' ||
-    typeof g.mode !== 'string' ||
-    typeof g.phase !== 'string' ||
-    !isInt(g.rev)
-  ) {
-    return null
-  }
-  const players = v.players.map(parsePlayer)
-  if (players.some((p) => p === null)) return null
-  let me: GameState['me'] = null
-  if (v.me !== null) {
-    if (!isObj(v.me) || !isInt(v.me.seat) || typeof v.me.host !== 'boolean') return null
-    me = { seat: v.me.seat, host: v.me.host }
-  }
-  return {
-    game: { id: g.id, code: g.code, title: g.title, mode: g.mode, phase: g.phase, rev: g.rev },
-    players: players as Player[],
-    me,
+  try {
+    const o = need(isObj(v), v as Obj)
+    const g = need(isObj(o.game), o.game as Obj)
+    const state: GameState = {
+      game: {
+        id: need(isStr(g.id), g.id as string),
+        code: need(g.code === null || isStr(g.code), g.code as string | null),
+        title: need(isStr(g.title), g.title as string),
+        mode: need(isStr(g.mode), g.mode as string),
+        phase: need(PHASES.includes(g.phase as string), g.phase as Phase),
+        rev: need(isInt(g.rev), g.rev as number),
+        beers: need(isInt(g.beers), g.beers as number),
+      },
+      players: list(o.players, (x) => {
+        const p = need(isObj(x), x as Obj)
+        return {
+          seat: need(isInt(p.seat), p.seat as number),
+          nickname: need(isStr(p.nickname), p.nickname as string),
+          host: need(typeof p.host === 'boolean', p.host as boolean),
+          role: role(p.role),
+          rated: need(isInt(p.rated), p.rated as number),
+          locked: need(typeof p.locked === 'boolean', p.locked as boolean),
+        }
+      }),
+      me: null,
+    }
+    if (o.me !== null) {
+      const m = need(isObj(o.me), o.me as Obj)
+      state.me = {
+        seat: need(isInt(m.seat), m.seat as number),
+        host: need(typeof m.host === 'boolean', m.host as boolean),
+        role: role(m.role),
+      }
+    }
+    if (o.beers !== undefined) state.beers = list(o.beers, (x) => need(isStr(x), x as string))
+    if (o.progress !== undefined) {
+      const p = need(isObj(o.progress), o.progress as Obj)
+      state.progress = { done: need(isInt(p.done), p.done as number), total: need(isInt(p.total), p.total as number) }
+    }
+    if (o.wrap !== undefined) {
+      const w = need(isObj(o.wrap), o.wrap as Obj)
+      state.wrap = {
+        current: w.current === null ? null : letterName(w.current),
+        left: need(isInt(w.left), w.left as number),
+        wrapped: list(w.wrapped, letterName),
+      }
+    }
+    if (o.shuffle !== undefined) {
+      const s = need(isObj(o.shuffle), o.shuffle as Obj)
+      state.shuffle = {
+        started: need(typeof s.started === 'boolean', s.started as boolean),
+        letters: list(s.letters, (x) => need(isStr(x), x as string)),
+        current: s.current === null ? null : numberLetter(s.current),
+        pairs: list(s.pairs, numberLetter),
+      }
+    }
+    if (o.mine !== undefined) {
+      const m = need(isObj(o.mine), o.mine as Obj)
+      state.mine = {
+        scores: list(m.scores, score),
+        order: list(m.order, (x) => need(isInt(x), x as number)),
+        locked: need(typeof m.locked === 'boolean', m.locked as boolean),
+      }
+    }
+    if (o.reveal !== undefined) {
+      const r = need(isObj(o.reveal), o.reveal as Obj)
+      state.reveal = {
+        beers: list(r.beers, (x) => ({ ...numberLetter(x), name: letterName(x).name })),
+        scores: list(r.scores, (x) => {
+          const s = need(isObj(x), x as Obj)
+          return { seat: need(isInt(s.seat), s.seat as number), scores: list(s.scores, score) }
+        }),
+        result: parseResult(r.result),
+      }
+    }
+    return state
+  } catch (e) {
+    if (e instanceof Bad) return null
+    throw e
   }
 }
 

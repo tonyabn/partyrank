@@ -1,0 +1,290 @@
+import { randomUUID } from 'node:crypto'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { parseState } from '../../src/core/reply.ts'
+import { startDb, type TestDb } from './harness.ts'
+
+// Blind mode end to end, called the way phones call it: beers, roles,
+// wrapping, shuffling, rating and the reveal. Above all: before the reveal
+// nobody can learn which number is which beer, and each half of the mapping
+// is shown only to its own role, only while that step is open.
+
+let t: TestDb
+
+beforeAll(async () => {
+  t = await startDb()
+})
+
+afterAll(async () => {
+  await t?.close()
+})
+
+beforeEach(async () => {
+  await t.owner(`delete from app.quota`)
+})
+
+type Reply = { ok: true; result: Record<string, any> } | { ok: false; code: string }
+
+async function cmd(uid: string, name: string, args: Record<string, unknown> = {}): Promise<Reply> {
+  const rows = await t.as('authenticated', uid, (run) =>
+    run<{ reply: Reply }>(`select api.cmd($1, $2::jsonb) as reply`, [name, JSON.stringify(args)]),
+  )
+  return rows[0]!.reply
+}
+
+function ok(reply: Reply): Record<string, any> {
+  if (!reply.ok) throw new Error(`expected ok, got ${reply.code}`)
+  // Every state the database sends must be one the app can read.
+  if ('state' in reply.result && parseState(reply.result.state) === null) {
+    throw new Error(`the app cannot read this state: ${JSON.stringify(reply.result.state)}`)
+  }
+  return reply.result
+}
+
+function refused(reply: Reply, code: string) {
+  expect(reply).toStrictEqual({ ok: false, code })
+}
+
+const BEERS = ['Aass Juleøl', 'Ringnes Juleøl', 'Mack Juleøl', 'Hansa Juleøl']
+
+/** A game with host Kari (seat 1), Ola (2), Per (3) and Nina (4). */
+async function party() {
+  const host = randomUUID()
+  const created = ok(await cmd(host, 'create_game', { title: 'Smakekveld', nickname: 'Kari' }))
+  const id = created.game_id as string
+  const code = created.state.game.code as string
+  const uids: Record<string, string> = { Kari: host }
+  for (const name of ['Ola', 'Per', 'Nina']) {
+    uids[name] = randomUUID()
+    ok(await cmd(uids[name]!, 'join_game', { code, nickname: name }))
+  }
+  const state = async (who: string) => ok(await cmd(uids[who]!, 'get_state', { game: id })).state
+  const run = (who: string, name: string, args: Record<string, unknown> = {}) => cmd(uids[who]!, name, { game: id, ...args })
+  return { id, code, uids, state, run }
+}
+
+/** Runs a party through wrapping (Ola) and shuffling (Per); returns letter -> beer and number -> letter. */
+async function throughShuffle(p: Awaited<ReturnType<typeof party>>) {
+  ok(await p.run('Kari', 'set_beers', { names: BEERS }))
+  ok(await p.run('Kari', 'set_roles', { wrapper: 2, shuffler: 3 }))
+  ok(await p.run('Kari', 'start_game'))
+  const letterOf: Record<string, string> = {}
+  for (;;) {
+    const s = await p.state('Ola')
+    if (s.wrap.current === null) break
+    letterOf[s.wrap.current.letter] = s.wrap.current.name
+    ok(await p.run('Ola', 'wrap', { step: 'done' }))
+  }
+  ok(await p.run('Ola', 'wrap_lock'))
+  ok(await p.run('Per', 'shuffle', { step: 'start' }))
+  const numberOf: Record<number, string> = {}
+  for (;;) {
+    const s = await p.state('Per')
+    if (s.shuffle.current === null) break
+    numberOf[s.shuffle.current.number] = s.shuffle.current.letter
+    ok(await p.run('Per', 'shuffle', { step: 'done' }))
+  }
+  ok(await p.run('Per', 'shuffle_lock'))
+  return { letterOf, numberOf }
+}
+
+describe('setting up', () => {
+  it('only the host enters beers and roles, and only in the lobby', async () => {
+    const p = await party()
+    refused(await p.run('Ola', 'set_beers', { names: BEERS }), 'forbidden')
+    refused(await p.run('Ola', 'set_roles', { wrapper: 2, shuffler: 3 }), 'forbidden')
+    ok(await p.run('Kari', 'set_beers', { names: BEERS }))
+    expect((await p.state('Kari')).beers).toEqual([...BEERS].sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1)))
+    expect(await p.state('Ola')).not.toHaveProperty('beers')
+    expect((await p.state('Ola')).game.beers).toBe(4)
+  })
+
+  it('refuses the same player in both roles, unknown seats and bad names', async () => {
+    const p = await party()
+    refused(await p.run('Kari', 'set_roles', { wrapper: 2, shuffler: 2 }), 'invalid_input')
+    refused(await p.run('Kari', 'set_roles', { wrapper: 2, shuffler: 9 }), 'invalid_input')
+    refused(await p.run('Kari', 'set_beers', { names: ['<b>'] }), 'invalid_input')
+    refused(await p.run('Kari', 'set_beers', { names: Array.from({ length: 16 }, (_, i) => `Øl ${i}`) }), 'invalid_input')
+    ok(await p.run('Kari', 'set_roles', { wrapper: 1, shuffler: 2 }))
+    const players = (await p.state('Ola')).players
+    expect(players.map((x: any) => x.role)).toEqual(['wrapper', 'shuffler', null, null])
+  })
+
+  it('cannot start without both roles and three to fifteen beers', async () => {
+    const p = await party()
+    ok(await p.run('Kari', 'set_beers', { names: BEERS.slice(0, 2) }))
+    ok(await p.run('Kari', 'set_roles', { wrapper: 2, shuffler: 3 }))
+    refused(await p.run('Kari', 'start_game'), 'invalid_input')
+    ok(await p.run('Kari', 'set_beers', { names: BEERS }))
+    ok(await p.run('Kari', 'set_roles', { wrapper: 2 }))
+    refused(await p.run('Kari', 'start_game'), 'invalid_input')
+  })
+
+  it('removing a player who holds a role clears the role', async () => {
+    const p = await party()
+    ok(await p.run('Kari', 'set_roles', { wrapper: 2, shuffler: 3 }))
+    ok(await p.run('Kari', 'remove_player', { seat: 3 }))
+    expect((await p.state('Ola')).players.map((x: any) => x.role)).toEqual([null, 'wrapper', null])
+  })
+})
+
+describe('wrapping', () => {
+  it('hands out letters A, B, C … one bottle at a time, only to the innpakker', async () => {
+    const p = await party()
+    ok(await p.run('Kari', 'set_beers', { names: BEERS }))
+    ok(await p.run('Kari', 'set_roles', { wrapper: 2, shuffler: 3 }))
+    ok(await p.run('Kari', 'start_game'))
+    const first = (await p.state('Ola')).wrap
+    expect(first.current.letter).toBe('A')
+    expect(BEERS).toContain(first.current.name)
+    expect(first.left).toBe(3)
+    for (const who of ['Kari', 'Per', 'Nina']) {
+      const s = await p.state(who)
+      expect(s).not.toHaveProperty('wrap')
+      expect(s.progress).toEqual({ done: 0, total: 4 })
+    }
+    refused(await p.run('Per', 'wrap', { step: 'done' }), 'forbidden')
+    ok(await p.run('Ola', 'wrap', { step: 'done' }))
+    expect((await p.state('Ola')).wrap.current.letter).toBe('B')
+    expect((await p.state('Nina')).progress).toEqual({ done: 1, total: 4 })
+  })
+
+  it('a missing bottle is dropped and its letter goes to the next one; an extra one can be added', async () => {
+    const p = await party()
+    ok(await p.run('Kari', 'set_beers', { names: BEERS }))
+    ok(await p.run('Kari', 'set_roles', { wrapper: 2, shuffler: 3 }))
+    ok(await p.run('Kari', 'start_game'))
+    const gone = (await p.state('Ola')).wrap.current.name
+    ok(await p.run('Ola', 'wrap', { step: 'missing' }))
+    const next = (await p.state('Ola')).wrap.current
+    expect(next.letter).toBe('A')
+    expect(next.name).not.toBe(gone)
+    ok(await p.run('Ola', 'wrap', { step: 'add', name: 'Nøgne Ø Underlig Jul' }))
+    expect((await p.state('Ola')).wrap.left).toBe(3)
+  })
+
+  it('locks only when every bottle is wrapped, and then the innpakker sees nothing more', async () => {
+    const p = await party()
+    ok(await p.run('Kari', 'set_beers', { names: BEERS }))
+    ok(await p.run('Kari', 'set_roles', { wrapper: 2, shuffler: 3 }))
+    ok(await p.run('Kari', 'start_game'))
+    refused(await p.run('Ola', 'wrap_lock'), 'invalid_input')
+    for (let i = 0; i < 4; i++) ok(await p.run('Ola', 'wrap', { step: 'done' }))
+    expect((await p.state('Ola')).wrap.wrapped.map((w: any) => w.letter)).toEqual(['A', 'B', 'C', 'D'])
+    ok(await p.run('Ola', 'wrap_lock'))
+    const after = await p.state('Ola')
+    expect(after.game.phase).toBe('shuffling')
+    expect(after).not.toHaveProperty('wrap')
+    expect(JSON.stringify(after)).not.toMatch(/Juleøl/)
+  })
+})
+
+describe('shuffling', () => {
+  it('shows the stokker letters and numbers only, never names, and nobody else anything', async () => {
+    const p = await party()
+    ok(await p.run('Kari', 'set_beers', { names: BEERS }))
+    ok(await p.run('Kari', 'set_roles', { wrapper: 2, shuffler: 3 }))
+    ok(await p.run('Kari', 'start_game'))
+    for (let i = 0; i < 4; i++) ok(await p.run('Ola', 'wrap', { step: 'done' }))
+    ok(await p.run('Ola', 'wrap_lock'))
+    const check = (await p.state('Per')).shuffle
+    expect(check).toEqual({ started: false, letters: ['A', 'B', 'C', 'D'], current: null, pairs: [] })
+    ok(await p.run('Per', 'shuffle', { step: 'start' }))
+    const s = await p.state('Per')
+    expect(s.shuffle.current.number).toBe(1)
+    expect(JSON.stringify(s)).not.toMatch(/Juleøl/)
+    for (const who of ['Kari', 'Ola', 'Nina']) expect(await p.state(who)).not.toHaveProperty('shuffle')
+    refused(await p.run('Ola', 'shuffle', { step: 'done' }), 'forbidden')
+    refused(await p.run('Per', 'shuffle_lock'), 'invalid_input')
+  })
+
+  it('gives every bottle exactly one number, 1 to n, and then tasting starts', async () => {
+    const p = await party()
+    const { numberOf, letterOf } = await throughShuffle(p)
+    expect(Object.keys(numberOf).map(Number).sort()).toEqual([1, 2, 3, 4])
+    expect(new Set(Object.values(numberOf))).toEqual(new Set(Object.keys(letterOf)))
+    const s = await p.state('Nina')
+    expect(s.game).toMatchObject({ phase: 'tasting', code: null, beers: 4 })
+    expect(await p.state('Per')).not.toHaveProperty('shuffle')
+  })
+})
+
+describe('tasting', () => {
+  it('saves 1-5 per number, shows a player only their own scores, and others only counts', async () => {
+    const p = await party()
+    await throughShuffle(p)
+    ok(await p.run('Nina', 'rate', { number: 1, score: 5 }))
+    ok(await p.run('Nina', 'rate', { number: 2, score: 3 }))
+    ok(await p.run('Nina', 'rate', { number: 2, score: 4 }))
+    expect((await p.state('Nina')).mine.scores).toEqual([
+      { number: 1, score: 5 },
+      { number: 2, score: 4 },
+    ])
+    const kari = await p.state('Kari')
+    expect(kari.mine.scores).toEqual([])
+    expect(kari.players.find((x: any) => x.nickname === 'Nina').rated).toBe(2)
+    expect(JSON.stringify(kari)).not.toMatch(/"score":\s*[45]/)
+    ok(await p.run('Nina', 'rate', { number: 2, score: null }))
+    expect((await p.state('Nina')).mine.scores).toHaveLength(1)
+  })
+
+  it('refuses scores outside 1-5, unknown numbers, and changes after locking', async () => {
+    const p = await party()
+    await throughShuffle(p)
+    for (const args of [{ number: 1, score: 6 }, { number: 1, score: 0 }, { number: 9, score: 3 }, { number: 1, score: '3' }, { number: 1 }]) {
+      refused(await p.run('Nina', 'rate', args), 'invalid_input')
+    }
+    ok(await p.run('Nina', 'lock_list', { locked: true }))
+    refused(await p.run('Nina', 'rate', { number: 1, score: 3 }), 'wrong_phase')
+    ok(await p.run('Nina', 'lock_list', { locked: false }))
+    ok(await p.run('Nina', 'rate', { number: 1, score: 3 }))
+  })
+
+  it('before the reveal no reply to anyone holds a beer name next to a number', async () => {
+    const p = await party()
+    await throughShuffle(p)
+    for (const who of ['Kari', 'Ola', 'Per', 'Nina']) {
+      const text = JSON.stringify(await p.state(who))
+      // The host keeps the names list, but no letters or numbers come with it.
+      expect(text).not.toMatch(/"letter"/)
+      expect(text).not.toContain('"reveal"')
+      if (who !== 'Kari') expect(text).not.toMatch(/Juleøl/)
+    }
+  })
+})
+
+describe('the reveal', () => {
+  it('is for the host only, and then shows every beer, every score and the winner', async () => {
+    const p = await party()
+    const { letterOf, numberOf } = await throughShuffle(p)
+    const scores: Record<string, number[]> = { Kari: [5, 4, 3, 1], Ola: [5, 3, 4, 2], Per: [4, 5, 3, 1], Nina: [1, 2, 3, 5] }
+    for (const [who, list] of Object.entries(scores)) {
+      for (let n = 1; n <= 4; n++) ok(await p.run(who, 'rate', { number: n, score: list[n - 1] }))
+    }
+    refused(await p.run('Ola', 'reveal'), 'forbidden')
+    const s = ok(await p.run('Kari', 'reveal')).state
+    expect(s.game.phase).toBe('revealed')
+    expect(s.reveal.beers).toEqual(
+      [1, 2, 3, 4].map((n) => ({ number: n, letter: numberOf[n], name: letterOf[numberOf[n]!] })),
+    )
+    expect(s.reveal.scores[3]).toEqual({ seat: 4, scores: [1, 2, 3, 4].map((n) => ({ number: n, score: scores.Nina![n - 1] })) })
+    expect(s.reveal.result.winners).toEqual(['1'])
+    expect(s.reveal.result.standings.at(-1).player).toBe('4')
+    refused(await p.run('Nina', 'rate', { number: 1, score: 3 }), 'wrong_phase')
+    expect(ok(await p.run('Kari', 'reveal')).state).toStrictEqual(s)
+  })
+
+  it('uses each player\'s own order to break equal scores', async () => {
+    const p = await party()
+    await throughShuffle(p)
+    for (const who of ['Kari', 'Ola', 'Per']) {
+      for (let n = 1; n <= 4; n++) ok(await p.run(who, 'rate', { number: n, score: 5 - n }))
+    }
+    for (let n = 1; n <= 4; n++) ok(await p.run('Nina', 'rate', { number: n, score: 3 }))
+    ok(await p.run('Nina', 'set_order', { order: [1, 2, 3, 4] }))
+    refused(await p.run('Nina', 'set_order', { order: [1, 1] }), 'invalid_input')
+    refused(await p.run('Nina', 'set_order', { order: [7] }), 'invalid_input')
+    const result = ok(await p.run('Kari', 'reveal')).state.reveal.result
+    expect(result.ownPlaces['4']).toEqual([1, 2, 3, 4])
+    expect(result.bompoeng['4']).toBe(0)
+  })
+})

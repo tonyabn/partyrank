@@ -52,6 +52,22 @@ async function join(code: string, nickname: string, uid = randomUUID()) {
   return { uid, reply: await cmd(uid, 'join_game', { code, nickname }) }
 }
 
+/** Gives the game three beers and both roles, then starts it (phase wrapping). */
+async function start(g: { host: string; id: string; code: string }) {
+  const players = ok(await cmd(g.host, 'get_state', { game: g.id })).state.players as { seat: number }[]
+  let shuffler = players.find((p) => p.seat !== 1)?.seat
+  if (shuffler === undefined) {
+    ok((await join(g.code, 'Stokker')).reply)
+    shuffler = (ok(await cmd(g.host, 'get_state', { game: g.id })).state.players as { seat: number }[]).at(-1)!.seat
+  }
+  ok(await cmd(g.host, 'set_beers', { game: g.id, names: ['A-øl', 'B-øl', 'C-øl'] }))
+  ok(await cmd(g.host, 'set_roles', { game: g.id, wrapper: 1, shuffler }))
+  return ok(await cmd(g.host, 'start_game', { game: g.id })).state
+}
+
+const P = (seat: number, nickname: string, host = false) => ({ seat, nickname, host, role: null, rated: 0, locked: false })
+const ME = (seat: number, host = false) => ({ seat, host, role: null })
+
 async function pokes(gameId: string): Promise<{ payload: unknown; event: string; private: boolean }[]> {
   return t.owner(`select payload, event, private from realtime.sent where topic = $1 order by id`, [`game:${gameId}`])
 }
@@ -61,9 +77,10 @@ describe('create_game', () => {
     const { state, id, code } = await newGame()
     expect(code).toMatch(/^[0-9]{8}$/)
     expect(state).toStrictEqual({
-      game: { id, code, title: 'Juleølsmaking', mode: 'blind', phase: 'lobby', rev: state.game.rev },
-      players: [{ seat: 1, nickname: 'Kari', host: true }],
-      me: { seat: 1, host: true },
+      game: { id, code, title: 'Juleølsmaking', mode: 'blind', phase: 'lobby', rev: state.game.rev, beers: 0 },
+      players: [P(1, 'Kari', true)],
+      me: ME(1, true),
+      beers: [],
     })
   })
 
@@ -103,13 +120,9 @@ describe('join_game', () => {
     const spaced = `${g.code.slice(0, 4)} ${g.code.slice(4)}`
     const a = await join(spaced, 'Ola')
     const b = await join(`${g.code.slice(0, 4)}-${g.code.slice(4)}`, 'Per')
-    expect(ok(a.reply).state.me).toStrictEqual({ seat: 2, host: false })
+    expect(ok(a.reply).state.me).toStrictEqual(ME(2))
     const state = ok(b.reply).state
-    expect(state.players).toStrictEqual([
-      { seat: 1, nickname: 'Kari', host: true },
-      { seat: 2, nickname: 'Ola', host: false },
-      { seat: 3, nickname: 'Per', host: false },
-    ])
+    expect(state.players).toStrictEqual([P(1, 'Kari', true), P(2, 'Ola'), P(3, 'Per')])
     expect(await pokes(g.id)).toHaveLength(2)
   })
 
@@ -144,12 +157,14 @@ describe('join_game', () => {
     refused((await join(g.code, 'Spiller 31')).reply, 'game_full')
   })
 
-  it('refuses joining a started game, but a member still gets their seat', async () => {
+  it('stays open while wrapping, refuses once tasting has started, but a member still gets their seat', async () => {
     const g = await newGame()
     const ola = await join(g.code, 'Ola')
-    ok(await cmd(g.host, 'start_game', { game: g.id }))
-    refused((await join(g.code, 'Per')).reply, 'wrong_phase')
-    expect(ok((await join(g.code, 'Ola', ola.uid)).reply).state.me).toStrictEqual({ seat: 2, host: false })
+    await start(g)
+    ok((await join(g.code, 'Per')).reply)
+    await t.owner(`update app.games set phase = 'tasting' where id = $1`, [g.id])
+    refused((await join(g.code, 'Nina')).reply, 'wrong_phase')
+    expect(ok((await join(g.code, 'Ola', ola.uid)).reply).state.me).toStrictEqual({ seat: 2, host: false, role: 'shuffler' })
   })
 
   it('counts every attempt, refused ones too: the 21st in ten minutes is rate_limited', async () => {
@@ -182,9 +197,9 @@ describe('get_state', () => {
     const state = ok(reply).state
     expect(Object.keys(ok(reply))).toEqual(['state'])
     expect(Object.keys(state).sort()).toEqual(['game', 'me', 'players'])
-    expect(Object.keys(state.game).sort()).toEqual(['code', 'id', 'mode', 'phase', 'rev', 'title'])
-    for (const p of state.players) expect(Object.keys(p).sort()).toEqual(['host', 'nickname', 'seat'])
-    expect(Object.keys(state.me).sort()).toEqual(['host', 'seat'])
+    expect(Object.keys(state.game).sort()).toEqual(['beers', 'code', 'id', 'mode', 'phase', 'rev', 'title'])
+    for (const p of state.players) expect(Object.keys(p).sort()).toEqual(['host', 'locked', 'nickname', 'rated', 'role', 'seat'])
+    expect(Object.keys(state.me).sort()).toEqual(['host', 'role', 'seat'])
     const text = JSON.stringify(reply)
     expect(text).not.toContain(g.host)
     expect(text).not.toContain(ola.uid)
@@ -200,12 +215,11 @@ describe('get_state', () => {
     refused(await cmd(ola.uid, 'get_state', { game: g.id }), 'not_found')
   })
 
-  it('stops showing the code once the game has started', async () => {
+  it('keeps the code while people may still join, and hides it once tasting starts', async () => {
     const g = await newGame()
-    ok(await cmd(g.host, 'start_game', { game: g.id }))
-    const state = ok(await cmd(g.host, 'get_state', { game: g.id })).state
-    expect(state.game.code).toBeNull()
-    expect(state.game.phase).toBe('rating')
+    expect((await start(g)).game).toMatchObject({ code: g.code, phase: 'wrapping' })
+    await t.owner(`update app.games set phase = 'tasting' where id = $1`, [g.id])
+    expect(ok(await cmd(g.host, 'get_state', { game: g.id })).state.game.code).toBeNull()
   })
 })
 
@@ -214,8 +228,8 @@ describe('remove_player', () => {
     const g = await newGame()
     const ola = await join(g.code, 'Ola')
     const after = ok(await cmd(g.host, 'remove_player', { game: g.id, seat: 2 })).state
-    expect(after.players).toStrictEqual([{ seat: 1, nickname: 'Kari', host: true }])
-    expect(ok((await join(g.code, 'Ola', ola.uid)).reply).state.me).toStrictEqual({ seat: 3, host: false })
+    expect(after.players).toStrictEqual([P(1, 'Kari', true)])
+    expect(ok((await join(g.code, 'Ola', ola.uid)).reply).state.me).toStrictEqual(ME(3))
   })
 
   it('is for the host only, never removes the host, and only in the lobby', async () => {
@@ -226,7 +240,7 @@ describe('remove_player', () => {
     refused(await cmd(randomUUID(), 'remove_player', { game: g.id, seat: 3 }), 'not_found')
     refused(await cmd(g.host, 'remove_player', { game: g.id, seat: 1 }), 'forbidden')
     refused(await cmd(g.host, 'remove_player', { game: g.id, seat: '3' }), 'invalid_input')
-    ok(await cmd(g.host, 'start_game', { game: g.id }))
+    await start(g)
     refused(await cmd(g.host, 'remove_player', { game: g.id, seat: 3 }), 'wrong_phase')
   })
 
@@ -247,7 +261,7 @@ describe('start_game', () => {
     const ola = await join(g.code, 'Ola')
     refused(await cmd(ola.uid, 'start_game', { game: g.id }), 'forbidden')
     refused(await cmd(randomUUID(), 'start_game', { game: g.id }), 'not_found')
-    const first = ok(await cmd(g.host, 'start_game', { game: g.id })).state
+    const first = await start(g)
     const count = (await pokes(g.id)).length
     const second = ok(await cmd(g.host, 'start_game', { game: g.id })).state
     expect(second).toStrictEqual(first)

@@ -99,11 +99,13 @@ describe.runIf(configured)('the lobby on TEST', () => {
 
   it('only the host can start, starting twice is harmless, and the code then disappears', async () => {
     expect(await cmd(tokens['guest-2'], 'start_game', { game: gameId })).toEqual({ ok: false, code: 'forbidden' })
+    result(await cmd(tokens['host-lobby'], 'set_beers', { game: gameId, names: ['Øl 1', 'Øl 2', 'Øl 3'] }))
+    result(await cmd(tokens['host-lobby'], 'set_roles', { game: gameId, wrapper: 1, shuffler: 3 }))
     const first = field(result(await cmd(tokens['host-lobby'], 'start_game', { game: gameId })), 'state')
     const second = field(result(await cmd(tokens['host-lobby'], 'start_game', { game: gameId })), 'state')
-    expect(field(field(first, 'game'), 'phase')).toBe('rating')
-    expect(field(field(first, 'game'), 'code')).toBeNull()
+    expect(field(field(first, 'game'), 'phase')).toBe('wrapping')
     expect(second).toEqual(first)
-    expect(await cmd(tokens.guest, 'join_game', { code, nickname: 'Sen' })).toEqual({ ok: false, code: 'wrong_phase' })
+    // The guest who was removed may come back while the bottles are wrapped.
+    expect(field(await cmd(tokens.guest, 'join_game', { code, nickname: 'Sen' }), 'ok')).toBe(true)
   })
 })

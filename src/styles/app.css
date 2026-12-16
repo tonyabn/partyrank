@@ -79,7 +79,10 @@ a {
 }
 
 .button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+.score:focus-visible {
   outline: 3px solid var(--color-text);
   outline-offset: 2px;
 }
@@ -99,7 +102,9 @@ form {
   font-weight: 600;
 }
 
-input {
+input,
+textarea,
+select {
   min-height: var(--tap-target);
   padding: 0 var(--space-3);
   border: 2px solid #4a4038;
@@ -227,4 +232,121 @@ input[aria-invalid='true'] {
 
 .dialog h2 {
   margin-top: 0;
+}
+
+/* Blind mode ------------------------------------------------------------ */
+
+textarea {
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+}
+
+.field label > select,
+.field label > textarea,
+.inline-form label > input {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-1);
+}
+
+.card h2 {
+  margin-top: 0;
+}
+
+.card > .button {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.big-card {
+  text-align: center;
+}
+
+.big-letter {
+  margin: 0;
+  font-size: 5rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-accent);
+}
+
+.pair {
+  min-width: 2.5rem;
+  font-size: 1.3rem;
+  color: var(--color-accent);
+}
+
+.meter {
+  width: 100%;
+  height: 0.75rem;
+  accent-color: var(--color-accent);
+}
+
+.inline-form {
+  margin-top: var(--space-3);
+}
+
+.score-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-2);
+}
+
+.score {
+  min-height: var(--tap-target);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.score.chosen {
+  background: var(--color-accent);
+  color: #1b130a;
+}
+
+.score:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.score.chosen:disabled {
+  opacity: 1;
+}
+
+.linkish {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-bottom: var(--space-4);
+}
+
+.score-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.score-table th,
+.score-table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid #332b25;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.score-table th[scope='row'] {
+  text-align: left;
+  white-space: normal;
 }
