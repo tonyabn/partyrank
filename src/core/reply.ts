@@ -35,6 +35,16 @@ export interface Score {
   score: number
 }
 
+export interface Guess {
+  number: number
+  item: string
+}
+
+export interface Option {
+  id: string
+  name: string
+}
+
 export interface Standing {
   player: string
   place: number
@@ -65,11 +75,14 @@ export interface GameState {
     current: { number: number; letter: string } | null
     pairs: { number: number; letter: string }[]
   }
-  mine?: { scores: Score[]; order: number[]; locked: boolean }
+  mine?: { scores: Score[]; order: number[]; locked: boolean; guesses: Guess[] }
+  /** While tasting: every beer in play, for the guessing contest. */
+  options?: Option[]
   reveal?: {
     beers: { number: number; name: string; letter: string }[]
     scores: { seat: number; scores: Score[] }[]
     result: ScoreResult | null
+    guesses: { seat: number; correct: number; guesses: { number: number; name: string; correct: boolean }[] }[]
   }
 }
 
@@ -106,9 +119,9 @@ function parseResult(v: unknown): ScoreResult | null {
   if (v === null || v === undefined) return null
   const o = need(isObj(v), v as Obj)
   return {
-    itemsInPlay: list(o.itemsInPlay, (x) => need(isInt(x), x as number)),
-    groupPlace: list(o.groupPlace, (x) => need(isNum(x), x as number)),
-    standings: list(o.standings, (x) => {
+    itemsInPlay: list(o.itemsInPlay ?? [], (x) => need(isInt(x), x as number)),
+    groupPlace: list(o.groupPlace ?? [], (x) => need(isNum(x), x as number)),
+    standings: list(o.standings ?? [], (x) => {
       const s = need(isObj(x), x as Obj)
       return {
         player: need(isStr(s.player), s.player as string),
@@ -193,7 +206,17 @@ export function parseState(v: unknown): GameState | null {
         scores: list(m.scores, score),
         order: list(m.order, (x) => need(isInt(x), x as number)),
         locked: need(typeof m.locked === 'boolean', m.locked as boolean),
+        guesses: list(m.guesses ?? [], (x) => {
+          const q = need(isObj(x), x as Obj)
+          return { number: need(isInt(q.number), q.number as number), item: need(isStr(q.item), q.item as string) }
+        }),
       }
+    }
+    if (o.options !== undefined) {
+      state.options = list(o.options, (x) => {
+        const q = need(isObj(x), x as Obj)
+        return { id: need(isStr(q.id), q.id as string), name: need(isStr(q.name), q.name as string) }
+      })
     }
     if (o.reveal !== undefined) {
       const r = need(isObj(o.reveal), o.reveal as Obj)
@@ -204,6 +227,21 @@ export function parseState(v: unknown): GameState | null {
           return { seat: need(isInt(s.seat), s.seat as number), scores: list(s.scores, score) }
         }),
         result: parseResult(r.result),
+        guesses: list(r.guesses ?? [], (x) => {
+          const g = need(isObj(x), x as Obj)
+          return {
+            seat: need(isInt(g.seat), g.seat as number),
+            correct: need(isInt(g.correct), g.correct as number),
+            guesses: list(g.guesses, (y) => {
+              const q = need(isObj(y), y as Obj)
+              return {
+                number: need(isInt(q.number), q.number as number),
+                name: need(isStr(q.name), q.name as string),
+                correct: need(typeof q.correct === 'boolean', q.correct as boolean),
+              }
+            }),
+          }
+        }),
       }
     }
     return state

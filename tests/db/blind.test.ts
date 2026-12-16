@@ -233,17 +233,35 @@ describe('tasting', () => {
     for (const args of [{ number: 1, score: 6 }, { number: 1, score: 0 }, { number: 9, score: 3 }, { number: 1, score: '3' }, { number: 1 }]) {
       refused(await p.run('Nina', 'rate', args), 'invalid_input')
     }
+    // Rating and guessing are not optional: no lock until every drink has both.
+    refused(await p.run('Nina', 'lock_list', { locked: true }), 'invalid_input')
+    const options: { id: string }[] = (await p.state('Nina')).options
+    for (let n = 1; n <= BEERS.length; n++) {
+      ok(await p.run('Nina', 'rate', { number: n, score: 3 }))
+      if (n < BEERS.length) ok(await p.run('Nina', 'guess', { number: n, item: options[n - 1]!.id }))
+    }
+    refused(await p.run('Nina', 'lock_list', { locked: true }), 'invalid_input')
+    ok(await p.run('Nina', 'guess', { number: BEERS.length, item: options[BEERS.length - 1]!.id }))
+    ok(await p.run('Nina', 'rate', { number: 1, score: null }))
+    refused(await p.run('Nina', 'lock_list', { locked: true }), 'invalid_input')
+    ok(await p.run('Nina', 'rate', { number: 1, score: 3 }))
     ok(await p.run('Nina', 'lock_list', { locked: true }))
     refused(await p.run('Nina', 'rate', { number: 1, score: 3 }), 'wrong_phase')
+    refused(await p.run('Nina', 'guess', { number: 1, item: null }), 'wrong_phase')
     ok(await p.run('Nina', 'lock_list', { locked: false }))
-    ok(await p.run('Nina', 'rate', { number: 1, score: 3 }))
+    ok(await p.run('Nina', 'rate', { number: 1, score: 4 }))
   })
 
   it('before the reveal no reply to anyone holds a beer name next to a number', async () => {
     const p = await party()
     await throughShuffle(p)
     for (const who of ['Kari', 'Ola', 'Per', 'Nina']) {
-      const text = JSON.stringify(await p.state(who))
+      const state = await p.state(who)
+      // The guessing list has names and random ids only, nothing else.
+      expect(state.options.map((o: any) => Object.keys(o).sort())).toEqual(BEERS.map(() => ['id', 'name']))
+      expect(state.options.map((o: any) => o.name).sort()).toEqual([...BEERS].sort())
+      const { options: _, ...rest } = state
+      const text = JSON.stringify(rest)
       // The host keeps the names list, but no letters or numbers come with it.
       expect(text).not.toMatch(/"letter"/)
       expect(text).not.toContain('"reveal"')
@@ -286,5 +304,51 @@ describe('the reveal', () => {
     const result = ok(await p.run('Kari', 'reveal')).state.reveal.result
     expect(result.ownPlaces['4']).toEqual([1, 2, 3, 4])
     expect(result.bompoeng['4']).toBe(0)
+  })
+})
+
+describe('the guessing contest', () => {
+  it('keeps guesses private, moves a beer guessed twice, and counts right ones at the reveal', async () => {
+    const p = await party()
+    const { letterOf, numberOf } = await throughShuffle(p)
+    const options: { id: string; name: string }[] = (await p.state('Nina')).options
+    const idOf = (name: string) => options.find((o) => o.name === name)!.id
+    const truth = (n: number) => letterOf[numberOf[n]!]!
+
+    ok(await p.run('Nina', 'guess', { number: 1, item: idOf(truth(1)) }))
+    ok(await p.run('Nina', 'guess', { number: 2, item: idOf(truth(1)) }))
+    // The beer moved: number 1 is empty again, number 2 holds it.
+    expect((await p.state('Nina')).mine.guesses).toEqual([{ number: 2, item: idOf(truth(1)) }])
+    ok(await p.run('Nina', 'guess', { number: 1, item: idOf(truth(1)) }))
+    ok(await p.run('Nina', 'guess', { number: 2, item: idOf(truth(2)) }))
+    ok(await p.run('Nina', 'guess', { number: 3, item: idOf(truth(4)) }))
+    ok(await p.run('Nina', 'guess', { number: 3, item: null }))
+    ok(await p.run('Nina', 'guess', { number: 4, item: idOf(truth(3)) }))
+
+    for (const who of ['Kari', 'Ola', 'Per']) {
+      const text = JSON.stringify(await p.state(who))
+      expect(text).not.toContain(idOf(truth(1)) + '"}]')
+      expect((await p.state(who)).mine.guesses).toEqual([])
+    }
+    refused(await p.run('Nina', 'guess', { number: 9, item: idOf(truth(1)) }), 'invalid_input')
+    refused(await p.run('Nina', 'guess', { number: 1, item: randomUUID() }), 'invalid_input')
+    refused(await p.run('Nina', 'guess', { number: 1 }), 'invalid_input')
+    refused(await p.run('Nina', 'lock_list', { locked: true }), 'invalid_input')
+
+    const reveal = ok(await p.run('Kari', 'reveal')).state.reveal
+    const nina = reveal.guesses.find((g: any) => g.seat === 4)
+    expect(nina.correct).toBe(2)
+    expect(nina.guesses).toEqual([
+      { number: 1, name: truth(1), correct: true },
+      { number: 2, name: truth(2), correct: true },
+      { number: 4, name: truth(3), correct: false },
+    ])
+    expect(reveal.guesses.find((g: any) => g.seat === 1)).toEqual({ seat: 1, correct: 0, guesses: [] })
+  })
+
+  it('offers no beer list before tasting', async () => {
+    const p = await party()
+    ok(await p.run('Kari', 'set_beers', { names: BEERS }))
+    expect(await p.state('Nina')).not.toHaveProperty('options')
   })
 })

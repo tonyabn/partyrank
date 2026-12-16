@@ -523,3 +523,57 @@ textarea {
   width: 100%;
   margin-top: var(--space-4);
 }
+
+/* Guessing contest ------------------------------------------------------ */
+
+.guess-field {
+  margin: var(--space-4) 0 0;
+}
+
+.guess-field select {
+  background: var(--color-chip);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+.row-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.drink-no {
+  min-width: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pill-score {
+  min-width: 2.2rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+  text-align: center;
+}
+
+.pill-score.empty {
+  background: var(--color-chip);
+  color: var(--color-text-muted);
+}
+
+.guess-card {
+  background: var(--color-mint);
+}

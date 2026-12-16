@@ -9,6 +9,8 @@ import { useRun } from './useRun.ts'
 
 type Props = { view: GameView; state: GameState }
 
+const NORWEGIAN = new Intl.Collator('nb', { sensitivity: 'base' })
+
 const nameOf = (state: GameState, seat: number) => state.players.find((p) => p.seat === seat)?.nickname ?? `#${seat}`
 const nameOfRole = (state: GameState, role: 'wrapper' | 'shuffler') =>
   state.players.find((p) => p.role === role)?.nickname ?? ''
@@ -208,18 +210,39 @@ export function Shuffling({ view, state }: Props) {
 export function Tasting({ view, state }: Props) {
   const { run, busy, failure } = useRun(view, state.game.id)
   const [revealing, setRevealing] = useState(false)
-  const mine = state.mine ?? { scores: [], order: [], locked: false }
+  const mine = state.mine ?? { scores: [], order: [], locked: false, guesses: [] }
   const total = state.game.beers
   const scoreOf = (n: number) => mine.scores.find((s) => s.number === n)?.score ?? null
-  const unrated = Array.from({ length: total }, (_, i) => i + 1).filter((n) => scoreOf(n) === null)
+  // The guessing list: every beer in play, in Norwegian order (Aa sorts as Å).
+  const options = [...(state.options ?? [])].sort((a, b) => NORWEGIAN.compare(a.name, b.name))
+  const guesses = mine.guesses ?? []
+  const guessOf = (n: number) => guesses.find((g) => g.number === n)?.item ?? null
+  const guessName = (n: number) => options.find((o) => o.id === guessOf(n))?.name ?? null
+  const numberGuessed = (item: string) => guesses.find((g) => g.item === item)?.number ?? null
+  // Every drink needs both a score and a guess before the list can be locked.
+  const needsGuess = options.length > 0
+  const unrated = Array.from({ length: total }, (_, i) => i + 1).filter(
+    (n) => scoreOf(n) === null || (needsGuess && guessOf(n) === null),
+  )
+  const missingScores = Array.from({ length: total }, (_, i) => i + 1).filter((n) => scoreOf(n) === null).length
+  const missingGuesses = needsGuess ? total - guesses.length : 0
   // The drink on screen, or null for the player's list.
   const [at, setAt] = useState<number | null>(() => (mine.locked ? null : (unrated[0] ?? null)))
   const [picked, setPicked] = useState<number | null>(() => (at === null ? null : scoreOf(at)))
+  const [moved, setMoved] = useState<string | null>(null)
 
   const go = (n: number | null) => {
     setAt(n)
     setPicked(n === null ? null : scoreOf(n))
+    setMoved(null)
     window.scrollTo(0, 0)
+  }
+
+  async function guess(n: number, item: string) {
+    const from = item === '' ? null : numberGuessed(item)
+    if (!(await run('guess', { number: n, item: item === '' ? null : item }))) return
+    const name = options.find((o) => o.id === item)?.name ?? ''
+    setMoved(from !== null && from !== n ? fill(t['guess.moved'], { name, number: from }) : null)
   }
   // After drink n: the next unrated drink after it, else any unrated one, else the list.
   const nextAfter = (n: number) => unrated.find((u) => u > n) ?? unrated.find((u) => u !== n) ?? null
@@ -257,7 +280,34 @@ export function Tasting({ view, state }: Props) {
               </button>
             ))}
           </div>
-          <button type="button" className="button" disabled={busy || picked === null} onClick={() => void save(at)}>
+          {options.length > 0 && (
+            <div className="field guess-field">
+              <label>
+                {t['guess.label']}
+                <select value={guessOf(at) ?? ''} disabled={busy} onChange={(e) => void guess(at, e.target.value)}>
+                  <option value="">{t['guess.none']}</option>
+                  {options.map((o) => {
+                    const on = numberGuessed(o.id)
+                    return (
+                      <option key={o.id} value={o.id}>
+                        {on !== null && on !== at ? fill(t['guess.elsewhere'], { name: o.name, number: on }) : o.name}
+                      </option>
+                    )
+                  })}
+                </select>
+              </label>
+              {moved && <p className="hint">{moved}</p>}
+            </div>
+          )}
+          {(picked === null || (needsGuess && guessOf(at) === null)) && (
+            <p className="hint">{picked === null && needsGuess && guessOf(at) === null ? t['taste.needBoth'] : picked === null ? t['taste.needScore'] : t['taste.needGuess']}</p>
+          )}
+          <button
+            type="button"
+            className="button"
+            disabled={busy || picked === null || (needsGuess && guessOf(at) === null)}
+            onClick={() => void save(at)}
+          >
             {unrated.filter((u) => u !== at).length === 0 ? t['taste.saveLast'] : t['taste.saveNext']}
           </button>
           <p className="hint">{t['taste.lead']}</p>
@@ -291,23 +341,43 @@ export function Tasting({ view, state }: Props) {
   return (
     <main className="shell">
       <p className="eyebrow">{state.game.title}</p>
-      <h1>{t['taste.myList']}</h1>
+      <h1>{t['taste.all']}</h1>
       <StatusNotices view={view} />
       {failure && <Notice tone="error">{failure}</Notice>}
 
-      {!mine.locked && unrated.length > 0 && (
-        <section className="card missing-card">
-          <p className="lead">{fill(t['taste.missing'], { count: unrated.length })}</p>
-          <div className="chips">
-            {unrated.map((n) => (
-              <button key={n} type="button" className="button small" onClick={() => go(n)}>
-                {fill(t['taste.short'], { number: n })}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
+      <section className="card all-card">
+        {!mine.locked && <p className="hint">{t['taste.allHint']}</p>}
+        <ul className="list">
+          {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
+            const score = scoreOf(n)
+            const name = guessName(n)
+            const body = (
+              <>
+                <span className="drink-no">{n}</span>
+                <span className="grow">
+                  <span className={name ? '' : 'muted'}>{name ?? t['taste.noGuess']}</span>
+                </span>
+                <span className={score === null ? 'pill-score empty' : 'pill-score'}>{score ?? '–'}</span>
+              </>
+            )
+            return (
+              <li key={n} className="list-row">
+                {mine.locked ? (
+                  body
+                ) : (
+                  <button type="button" className="row-button" onClick={() => go(n)} aria-label={fill(t['taste.short'], { number: n })}>
+                    {body}
+                  </button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+        {!mine.locked && missingScores > 0 && <p className="warn">{fill(t['taste.missing'], { count: missingScores })}</p>}
+        {!mine.locked && missingGuesses > 0 && <p className="warn">{fill(t['taste.missingGuess'], { count: missingGuesses })}</p>}
+      </section>
 
+      <h2>{t['taste.myList']}</h2>
       <section className="card">
         {list.length > 0 && <p className="hint">{t['taste.myListHint']}</p>}
         <ol className="list">
@@ -315,6 +385,7 @@ export function Tasting({ view, state }: Props) {
             <li key={s.number} className="list-row">
               <span className="grow">
                 <strong>{s.score}</strong> · {fill(t['taste.short'], { number: s.number })}
+                {guessName(s.number) && <span className="muted"> · {guessName(s.number)}</span>}
               </span>
               {!mine.locked && (
                 <>
@@ -352,7 +423,7 @@ export function Tasting({ view, state }: Props) {
             </button>
           </>
         ) : (
-          <button type="button" className="button" disabled={busy} onClick={() => void run('lock_list', { locked: true })}>
+          <button type="button" className="button" disabled={busy || unrated.length > 0} onClick={() => void run('lock_list', { locked: true })}>
             {t['taste.lock']}
           </button>
         )}
@@ -451,6 +522,8 @@ export function Results({ view, state }: Props) {
         </p>
       )}
 
+      {reveal.guesses.some((g) => g.guesses.length > 0) && <Guessing state={state} />}
+
       <h2>{t['result.table']}</h2>
       <div className="table-wrap">
         <table className="score-table">
@@ -479,5 +552,32 @@ export function Results({ view, state }: Props) {
         </table>
       </div>
     </main>
+  )
+}
+
+function Guessing({ state }: { state: GameState }) {
+  const reveal = state.reveal
+  if (reveal === undefined) return null
+  const total = reveal.beers.length
+  const rows = [...reveal.guesses].sort((a, b) => b.correct - a.correct || a.seat - b.seat)
+  const best = rows[0]?.correct ?? 0
+  const winners = best > 0 ? rows.filter((r) => r.correct === best).map((r) => nameOf(state, r.seat)) : []
+  return (
+    <>
+      <h2>{t['result.guessing']}</h2>
+      <section className="card guess-card">
+        <p className="lead">
+          {winners.length > 0 ? fill(t['result.guessWinner'], { names: winners.join(' og ') }) : t['result.guessNone']}
+        </p>
+        <ol className="list">
+          {rows.map((r) => (
+            <li key={r.seat} className="list-row">
+              <span className="grow">{nameOf(state, r.seat)}</span>
+              <span className="hint">{fill(t['result.guessRow'], { correct: r.correct, total })}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
   )
 }
