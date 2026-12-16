@@ -466,12 +466,16 @@ export function Results({ view, state }: Props) {
   if (reveal === undefined) return null
   const result = reveal.result
   const beer = (n: number) => reveal.beers.find((b) => b.number === n)
-  const winners = (result?.winners ?? []).map((s) => nameOf(state, Number(s)))
+  const inCompetition = result?.inCompetition ?? []
+  // With fewer than three in the ranking it has no winner; the guessing contest decides instead.
+  const small = result !== null && result.standings.length === 0 && inCompetition.length > 0
+  const guessWin = guessWinners(state)
+  const winners = (small ? guessWin.map(String) : (result?.winners ?? [])).map((s) => nameOf(state, Number(s)))
   const inPlay = result?.itemsInPlay ?? []
   const group = inPlay
     .map((n, i) => ({ n, place: result?.groupPlace[i] ?? 0 }))
     .sort((a, b) => a.place - b.place || a.n - b.n)
-  const counted = new Set((result?.standings ?? []).map((s) => s.player))
+  const counted = new Set(inCompetition)
   const outside = state.players.filter((p) => result !== null && !counted.has(String(p.seat)))
 
   return (
@@ -483,9 +487,12 @@ export function Results({ view, state }: Props) {
       <section className="card">
         <p className="lead winner">
           {winners.length === 0
-            ? t['result.noWinner']
+            ? small
+              ? t['result.smallNoWinner']
+              : t['result.noWinner']
             : fill(winners.length === 1 ? t['result.winner'] : t['result.winners'], { names: winners.join(' og ') })}
         </p>
+        {small && <p className="hint">{t['result.smallDecided']}</p>}
         {result?.decidedBy === 'toppen' && <p className="hint">{t['result.decidedBy.toppen']}</p>}
         {result?.decidedBy === 'karakterer' && <p className="hint">{t['result.decidedBy.karakterer']}</p>}
       </section>
@@ -506,6 +513,7 @@ export function Results({ view, state }: Props) {
       </ol>
 
       <h2>{t['result.standings']}</h2>
+      {small && <p className="hint">{t['result.smallStandings']}</p>}
       <ol className="list">
         {(result?.standings ?? []).map((s) => (
           <li key={s.player} className="list-row">
@@ -555,6 +563,13 @@ export function Results({ view, state }: Props) {
   )
 }
 
+/** Seats with the most right guesses, or none when nobody guessed right. */
+function guessWinners(state: GameState): number[] {
+  const rows = state.reveal?.guesses ?? []
+  const best = Math.max(0, ...rows.map((r) => r.correct))
+  return best > 0 ? rows.filter((r) => r.correct === best).map((r) => r.seat) : []
+}
+
 function Guessing({ state }: { state: GameState }) {
   const reveal = state.reveal
   if (reveal === undefined) return null
@@ -569,11 +584,31 @@ function Guessing({ state }: { state: GameState }) {
         <p className="lead">
           {winners.length > 0 ? fill(t['result.guessWinner'], { names: winners.join(' og ') }) : t['result.guessNone']}
         </p>
+        <p className="hint">{t['result.guessOpen']}</p>
         <ol className="list">
           {rows.map((r) => (
-            <li key={r.seat} className="list-row">
-              <span className="grow">{nameOf(state, r.seat)}</span>
-              <span className="hint">{fill(t['result.guessRow'], { correct: r.correct, total })}</span>
+            <li key={r.seat} className="guess-player">
+              <details>
+                <summary className="list-row">
+                  <span className="grow">{nameOf(state, r.seat)}</span>
+                  <span className="hint">{fill(t['result.guessRow'], { correct: r.correct, total })}</span>
+                </summary>
+                <ul className="guess-detail">
+                  {reveal.beers.map((b) => {
+                    const g = r.guesses.find((x) => x.number === b.number)
+                    return (
+                      <li key={b.number} className={g?.correct ? 'right' : 'wrong'}>
+                        <span className="drink-no">{b.number}</span>
+                        <span className="grow">
+                          {g ? g.name : <span className="muted">{t['taste.noGuess']}</span>}
+                          {!g?.correct && <span className="muted"> · {fill(t['result.guessWas'], { name: b.name })}</span>}
+                        </span>
+                        <span aria-label={g?.correct ? t['result.guessRight'] : t['result.guessWrong']}>{g?.correct ? '✓' : '✗'}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </details>
             </li>
           ))}
         </ol>

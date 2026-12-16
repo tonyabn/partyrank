@@ -57,6 +57,8 @@ export interface ScoreResult {
   groupPlace: number[]
   standings: Standing[]
   winners: string[]
+  /** Seats (as strings) counted in the ranking; under three means no ranking. */
+  inCompetition: string[]
   decidedBy: string | null
   maxBompoeng: number | null
 }
@@ -130,6 +132,7 @@ function parseResult(v: unknown): ScoreResult | null {
       }
     }),
     winners: list(o.winners ?? [], (x) => need(isStr(x), x as string)),
+    inCompetition: list(o.inCompetition ?? [], (x) => need(isStr(x), x as string)),
     decidedBy: isStr(o.decidedBy) ? o.decidedBy : null,
     maxBompoeng: isNum(o.maxBompoeng) ? o.maxBompoeng : null,
   }
