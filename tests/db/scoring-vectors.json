@@ -1,0 +1,1495 @@
+[
+  {
+    "name": "1. Plain game, no ties (4 players, 6 items, scale 1-10)",
+    "note": "Output of rule.mjs called with chain ['score','h2h'] and maxMissing floor(6/5) = 1. Kari's list differs from the group's only by swapping items 1 and 2: 2 bompoeng. All totals are even because every list is strict.",
+    "input": {
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "withdrawn": [],
+      "players": [
+        {
+          "name": "Kari",
+          "scores": [
+            10,
+            9,
+            7,
+            3,
+            1,
+            6
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Ola",
+          "scores": [
+            8,
+            9,
+            3,
+            1,
+            4,
+            6
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Per",
+          "scores": [
+            9,
+            7,
+            8,
+            5,
+            6,
+            3
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Nina",
+          "scores": [
+            2,
+            9,
+            6,
+            10,
+            4,
+            8
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "n": 6,
+      "itemsInPlay": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "inCompetition": [
+        "Kari",
+        "Ola",
+        "Per",
+        "Nina"
+      ],
+      "outside": [],
+      "ownPlaces": {
+        "Kari": [
+          1,
+          2,
+          3,
+          5,
+          6,
+          4
+        ],
+        "Ola": [
+          2,
+          1,
+          5,
+          6,
+          4,
+          3
+        ],
+        "Per": [
+          1,
+          3,
+          2,
+          5,
+          4,
+          6
+        ],
+        "Nina": [
+          6,
+          2,
+          4,
+          1,
+          5,
+          3
+        ]
+      },
+      "votes": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "placeSum": [
+        10,
+        8,
+        14,
+        17,
+        19,
+        16
+      ],
+      "scoreSum": [
+        29,
+        34,
+        24,
+        19,
+        15,
+        23
+      ],
+      "groupPlace": [
+        2,
+        1,
+        3,
+        5,
+        6,
+        4
+      ],
+      "readingOrder": [
+        2,
+        1,
+        3,
+        6,
+        4,
+        5
+      ],
+      "bompoeng": {
+        "Kari": 2,
+        "Ola": 6,
+        "Per": 8,
+        "Nina": 12
+      },
+      "maxBompoeng": 18,
+      "standings": [
+        {
+          "player": "Kari",
+          "place": 1,
+          "bompoeng": 2
+        },
+        {
+          "player": "Ola",
+          "place": 2,
+          "bompoeng": 6
+        },
+        {
+          "player": "Per",
+          "place": 3,
+          "bompoeng": 8
+        },
+        {
+          "player": "Nina",
+          "place": 4,
+          "bompoeng": 12
+        }
+      ],
+      "winners": [
+        "Kari"
+      ],
+      "decidedBy": "bom"
+    }
+  },
+  {
+    "name": "2. Smallest sensible game (3 players, 5 items, dice): own ties tapped, 'toppen' decides",
+    "note": "Output of rule.mjs (chain ['score','h2h'], maxMissing 1). Smallest size in the tables. Tie keys 1 and 2 are the tapped order inside equal dice, 0 means the item is in no tie: Kari's two 2s put item 4 before item 1. Kari and Ola both have 2 bompoeng; the group's number one is item 2, Kari has it first (miss 0) and Ola second (miss 1), so Kari wins on toppen.",
+    "input": {
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "withdrawn": [],
+      "players": [
+        {
+          "name": "Kari",
+          "scores": [
+            2,
+            6,
+            5,
+            2,
+            3
+          ],
+          "tieKeys": [
+            2,
+            0,
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "name": "Ola",
+          "scores": [
+            2,
+            6,
+            6,
+            3,
+            3
+          ],
+          "tieKeys": [
+            0,
+            2,
+            1,
+            1,
+            2
+          ]
+        },
+        {
+          "name": "Per",
+          "scores": [
+            1,
+            6,
+            5,
+            6,
+            3
+          ],
+          "tieKeys": [
+            0,
+            2,
+            0,
+            1,
+            0
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "n": 5,
+      "itemsInPlay": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "inCompetition": [
+        "Kari",
+        "Ola",
+        "Per"
+      ],
+      "outside": [],
+      "ownPlaces": {
+        "Kari": [
+          5,
+          1,
+          2,
+          4,
+          3
+        ],
+        "Ola": [
+          5,
+          2,
+          1,
+          3,
+          4
+        ],
+        "Per": [
+          5,
+          2,
+          3,
+          1,
+          4
+        ]
+      },
+      "votes": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "placeSum": [
+        15,
+        5,
+        6,
+        8,
+        11
+      ],
+      "scoreSum": [
+        5,
+        18,
+        16,
+        11,
+        9
+      ],
+      "groupPlace": [
+        5,
+        1,
+        2,
+        3,
+        4
+      ],
+      "readingOrder": [
+        2,
+        3,
+        4,
+        5,
+        1
+      ],
+      "bompoeng": {
+        "Kari": 2,
+        "Ola": 2,
+        "Per": 4
+      },
+      "maxBompoeng": 12,
+      "standings": [
+        {
+          "player": "Kari",
+          "place": 1,
+          "bompoeng": 2
+        },
+        {
+          "player": "Ola",
+          "place": 2,
+          "bompoeng": 2
+        },
+        {
+          "player": "Per",
+          "place": 3,
+          "bompoeng": 4
+        }
+      ],
+      "winners": [
+        "Kari"
+      ],
+      "decidedBy": "toppen"
+    }
+  },
+  {
+    "name": "3. Ties between items: one settled by mean score, one by head-to-head",
+    "note": "Output of rule.mjs (chain ['score','h2h'], maxMissing 1). Items 1 and 2 are level on placement (sum 12): item 1 has the higher score sum (17 against 14). Items 3 and 4 are level on placement (10) and on score (19): item 3 wins head-to-head 3-1 (only Kari has item 4 ahead).",
+    "input": {
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "withdrawn": [],
+      "players": [
+        {
+          "name": "Kari",
+          "scores": [
+            5,
+            5,
+            3,
+            6,
+            3
+          ],
+          "tieKeys": [
+            1,
+            2,
+            2,
+            0,
+            1
+          ]
+        },
+        {
+          "name": "Ola",
+          "scores": [
+            6,
+            1,
+            6,
+            5,
+            4
+          ],
+          "tieKeys": [
+            1,
+            0,
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Per",
+          "scores": [
+            4,
+            4,
+            6,
+            5,
+            3
+          ],
+          "tieKeys": [
+            2,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Nina",
+          "scores": [
+            2,
+            4,
+            4,
+            3,
+            3
+          ],
+          "tieKeys": [
+            0,
+            1,
+            2,
+            2,
+            1
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "n": 5,
+      "itemsInPlay": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "inCompetition": [
+        "Kari",
+        "Ola",
+        "Per",
+        "Nina"
+      ],
+      "outside": [],
+      "ownPlaces": {
+        "Kari": [
+          2,
+          3,
+          5,
+          1,
+          4
+        ],
+        "Ola": [
+          1,
+          5,
+          2,
+          3,
+          4
+        ],
+        "Per": [
+          4,
+          3,
+          1,
+          2,
+          5
+        ],
+        "Nina": [
+          5,
+          1,
+          2,
+          4,
+          3
+        ]
+      },
+      "votes": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "placeSum": [
+        12,
+        12,
+        10,
+        10,
+        16
+      ],
+      "scoreSum": [
+        17,
+        14,
+        19,
+        19,
+        13
+      ],
+      "groupPlace": [
+        3,
+        4,
+        1,
+        2,
+        5
+      ],
+      "readingOrder": [
+        3,
+        4,
+        1,
+        2,
+        5
+      ],
+      "bompoeng": {
+        "Kari": 8,
+        "Ola": 6,
+        "Per": 2,
+        "Nina": 10
+      },
+      "maxBompoeng": 12,
+      "standings": [
+        {
+          "player": "Per",
+          "place": 1,
+          "bompoeng": 2
+        },
+        {
+          "player": "Ola",
+          "place": 2,
+          "bompoeng": 6
+        },
+        {
+          "player": "Kari",
+          "place": 3,
+          "bompoeng": 8
+        },
+        {
+          "player": "Nina",
+          "place": 4,
+          "bompoeng": 10
+        }
+      ],
+      "winners": [
+        "Per"
+      ],
+      "decidedBy": "bom"
+    }
+  },
+  {
+    "name": "4. Two items share first place on the group's list; two players share second place",
+    "note": "Items 2 and 3 are level on placement (9), score (18) and head-to-head (2-2), so both get place 1.5. Single misses of 0.5 and 1.5 add up to whole totals. Lists, places, bompoeng and winner are the output of rule.mjs with chain ['score','h2h']. Hand calculation for the one point where the spec deviates (toppen at a shared place): Ola and Nina both have 3 bompoeng; stop 1 is the shared place, Ola 0.5 + 1.5 = 2 and Nina 1.5 + 0.5 = 2; the next stops give 1, 0, 0 for both; karakterer: both have N = 40 and V = 5200 (r = 0.555). So they share second place and Per is fourth. rule.mjs itself puts Ola second and Nina third only because item 2 has the lower number. With rule.mjs's default chain (mean z added) item 2 is first and item 3 second, bompoeng become Kari 2, Ola 2, Per 12, Nina 4, and Ola wins on toppen.",
+    "input": {
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "withdrawn": [],
+      "players": [
+        {
+          "name": "Kari",
+          "scores": [
+            1,
+            5,
+            6,
+            4,
+            3
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Ola",
+          "scores": [
+            2,
+            6,
+            4,
+            5,
+            3
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Per",
+          "scores": [
+            5,
+            3,
+            2,
+            1,
+            4
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Nina",
+          "scores": [
+            2,
+            4,
+            6,
+            5,
+            3
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "n": 5,
+      "itemsInPlay": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "inCompetition": [
+        "Kari",
+        "Ola",
+        "Per",
+        "Nina"
+      ],
+      "outside": [],
+      "ownPlaces": {
+        "Kari": [
+          5,
+          2,
+          1,
+          3,
+          4
+        ],
+        "Ola": [
+          5,
+          1,
+          3,
+          2,
+          4
+        ],
+        "Per": [
+          1,
+          3,
+          4,
+          5,
+          2
+        ],
+        "Nina": [
+          5,
+          3,
+          1,
+          2,
+          4
+        ]
+      },
+      "votes": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "placeSum": [
+        16,
+        9,
+        9,
+        12,
+        14
+      ],
+      "scoreSum": [
+        10,
+        18,
+        18,
+        15,
+        13
+      ],
+      "groupPlace": [
+        5,
+        1.5,
+        1.5,
+        3,
+        4
+      ],
+      "readingOrder": [
+        2,
+        3,
+        4,
+        5,
+        1
+      ],
+      "bompoeng": {
+        "Kari": 1,
+        "Ola": 3,
+        "Per": 12,
+        "Nina": 3
+      },
+      "maxBompoeng": 12,
+      "standings": [
+        {
+          "player": "Kari",
+          "place": 1,
+          "bompoeng": 1
+        },
+        {
+          "player": "Ola",
+          "place": 2,
+          "bompoeng": 3
+        },
+        {
+          "player": "Nina",
+          "place": 2,
+          "bompoeng": 3
+        },
+        {
+          "player": "Per",
+          "place": 4,
+          "bompoeng": 12
+        }
+      ],
+      "winners": [
+        "Kari"
+      ],
+      "decidedBy": "bom"
+    }
+  },
+  {
+    "name": "5. Identical lists: 'karakterer' decides",
+    "note": "Output of rule.mjs (chain ['score','h2h'], maxMissing 1); its floating-point result agrees with the exact comparison. Ola and Per have the same list and 0 bompoeng, so toppen cannot separate them. Karakterer: Ola N = 99, V = 14356 (r = 0.826); Per N = 103, V = 11124 (r = 0.977); 103^2 x 14356 = 152,302,804 is larger than 99^2 x 11124 = 109,026,324, so Per wins. The vector also shows that the group's list is not the average-score order: item 2 (place sum 11) is ahead of item 4 (12) although item 4 has the higher score sum (8 against 7).",
+    "input": {
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "withdrawn": [],
+      "players": [
+        {
+          "name": "Kari",
+          "scores": [
+            6,
+            2,
+            4,
+            4,
+            6
+          ],
+          "tieKeys": [
+            2,
+            0,
+            1,
+            2,
+            1
+          ]
+        },
+        {
+          "name": "Ola",
+          "scores": [
+            4,
+            3,
+            1,
+            2,
+            6
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Per",
+          "scores": [
+            4,
+            2,
+            1,
+            2,
+            5
+          ],
+          "tieKeys": [
+            0,
+            1,
+            0,
+            2,
+            0
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "n": 5,
+      "itemsInPlay": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "inCompetition": [
+        "Kari",
+        "Ola",
+        "Per"
+      ],
+      "outside": [],
+      "ownPlaces": {
+        "Kari": [
+          2,
+          5,
+          3,
+          4,
+          1
+        ],
+        "Ola": [
+          2,
+          3,
+          5,
+          4,
+          1
+        ],
+        "Per": [
+          2,
+          3,
+          5,
+          4,
+          1
+        ]
+      },
+      "votes": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "placeSum": [
+        6,
+        11,
+        13,
+        12,
+        3
+      ],
+      "scoreSum": [
+        14,
+        7,
+        6,
+        8,
+        17
+      ],
+      "groupPlace": [
+        2,
+        3,
+        5,
+        4,
+        1
+      ],
+      "readingOrder": [
+        5,
+        1,
+        2,
+        4,
+        3
+      ],
+      "bompoeng": {
+        "Kari": 4,
+        "Ola": 0,
+        "Per": 0
+      },
+      "maxBompoeng": 12,
+      "standings": [
+        {
+          "player": "Per",
+          "place": 1,
+          "bompoeng": 0
+        },
+        {
+          "player": "Ola",
+          "place": 2,
+          "bompoeng": 0
+        },
+        {
+          "player": "Kari",
+          "place": 3,
+          "bompoeng": 4
+        }
+      ],
+      "winners": [
+        "Per"
+      ],
+      "decidedBy": "karakterer"
+    }
+  },
+  {
+    "name": "6. Everyone gives every item the same score; shared win",
+    "note": "Output of rule.mjs (chain ['score','h2h'], maxMissing 1). All scores are 4, so each list is simply the player's tie order. Kari and Ola have the same order and 0 bompoeng; all scores are constant so r = 0 for everyone; nothing separates them: shared first place, and Per is third (places 1, 1, 3).",
+    "input": {
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "withdrawn": [],
+      "players": [
+        {
+          "name": "Kari",
+          "scores": [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "tieKeys": [
+            2,
+            4,
+            1,
+            5,
+            3
+          ]
+        },
+        {
+          "name": "Ola",
+          "scores": [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "tieKeys": [
+            2,
+            4,
+            1,
+            5,
+            3
+          ]
+        },
+        {
+          "name": "Per",
+          "scores": [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "tieKeys": [
+            1,
+            3,
+            2,
+            5,
+            4
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "n": 5,
+      "itemsInPlay": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "inCompetition": [
+        "Kari",
+        "Ola",
+        "Per"
+      ],
+      "outside": [],
+      "ownPlaces": {
+        "Kari": [
+          2,
+          4,
+          1,
+          5,
+          3
+        ],
+        "Ola": [
+          2,
+          4,
+          1,
+          5,
+          3
+        ],
+        "Per": [
+          1,
+          3,
+          2,
+          5,
+          4
+        ]
+      },
+      "votes": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "placeSum": [
+        5,
+        11,
+        4,
+        15,
+        10
+      ],
+      "scoreSum": [
+        12,
+        12,
+        12,
+        12,
+        12
+      ],
+      "groupPlace": [
+        2,
+        4,
+        1,
+        5,
+        3
+      ],
+      "readingOrder": [
+        3,
+        1,
+        5,
+        2,
+        4
+      ],
+      "bompoeng": {
+        "Kari": 0,
+        "Ola": 0,
+        "Per": 4
+      },
+      "maxBompoeng": 12,
+      "standings": [
+        {
+          "player": "Kari",
+          "place": 1,
+          "bompoeng": 0
+        },
+        {
+          "player": "Ola",
+          "place": 1,
+          "bompoeng": 0
+        },
+        {
+          "player": "Per",
+          "place": 3,
+          "bompoeng": 4
+        }
+      ],
+      "winners": [
+        "Kari",
+        "Ola"
+      ],
+      "decidedBy": "delt"
+    }
+  },
+  {
+    "name": "7. Withdrawn item, item nobody scored, one skipped item, one player over the limit, one who submitted nothing",
+    "note": "Output of rule.mjs (chain ['score','h2h'], maxMissing 1) after removing items 4 and 7 by hand. Item 4 is withdrawn and item 7 was scored by nobody: 5 items in play, one skip allowed. Per skipped item 1: it sits in the middle of his list (place 3) and he has no say on it (2 votes). Nina (2 missing) and Lars (nothing) are outside and their scores are not used. Item 2 beats item 1 on mean placement by cross-multiplying: 4 x 2 = 8 is less than 3 x 3 = 9. All three have 2 bompoeng; toppen: on item 2 Kari misses by 1 and the others by 0; on item 1 Ola misses by 0 and Per by 1, so Ola wins. Left to itself rule.mjs keeps item 7, counts 6 items, puts Per outside and names Kari winner among two players.",
+    "input": {
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "withdrawn": [
+        4
+      ],
+      "players": [
+        {
+          "name": "Kari",
+          "scores": [
+            5,
+            4,
+            3,
+            6,
+            2,
+            1,
+            null
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Ola",
+          "scores": [
+            4,
+            5,
+            3,
+            2,
+            1,
+            2,
+            null
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "name": "Per",
+          "scores": [
+            null,
+            5,
+            4,
+            null,
+            2,
+            1,
+            null
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Nina",
+          "scores": [
+            null,
+            null,
+            1,
+            3,
+            2,
+            6,
+            null
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Lars",
+          "scores": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "n": 5,
+      "itemsInPlay": [
+        1,
+        2,
+        3,
+        5,
+        6
+      ],
+      "inCompetition": [
+        "Kari",
+        "Ola",
+        "Per"
+      ],
+      "outside": [
+        "Nina",
+        "Lars"
+      ],
+      "ownPlaces": {
+        "Kari": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "Ola": [
+          2,
+          1,
+          3,
+          5,
+          4
+        ],
+        "Per": [
+          3,
+          1,
+          2,
+          4,
+          5
+        ]
+      },
+      "votes": [
+        2,
+        3,
+        3,
+        3,
+        3
+      ],
+      "placeSum": [
+        3,
+        4,
+        8,
+        13,
+        14
+      ],
+      "scoreSum": [
+        9,
+        14,
+        10,
+        5,
+        4
+      ],
+      "groupPlace": [
+        2,
+        1,
+        3,
+        4,
+        5
+      ],
+      "readingOrder": [
+        2,
+        1,
+        3,
+        5,
+        6
+      ],
+      "bompoeng": {
+        "Kari": 2,
+        "Ola": 2,
+        "Per": 2
+      },
+      "maxBompoeng": 12,
+      "standings": [
+        {
+          "player": "Ola",
+          "place": 1,
+          "bompoeng": 2
+        },
+        {
+          "player": "Per",
+          "place": 2,
+          "bompoeng": 2
+        },
+        {
+          "player": "Kari",
+          "place": 3,
+          "bompoeng": 2
+        }
+      ],
+      "winners": [
+        "Ola"
+      ],
+      "decidedBy": "toppen"
+    }
+  },
+  {
+    "name": "8. Fewer than three players in the competition: no winner",
+    "note": "Per skipped two of five items (limit 1) and is outside, so two players compete: the list and the bompoeng (Kari 2, Ola 4) are produced, but by step 7 there are no standings and no winner. Lists, places and bompoeng are the output of rule.mjs (chain ['score','h2h'], maxMissing 1); rule.mjs itself would name Kari the winner. Without the limit (rule.mjs with no options) Per would count, the group's list would become exactly Ola's own list and Ola would win with 0 bompoeng.",
+    "input": {
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "withdrawn": [],
+      "players": [
+        {
+          "name": "Kari",
+          "scores": [
+            6,
+            5,
+            4,
+            3,
+            1
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Ola",
+          "scores": [
+            5,
+            3,
+            6,
+            4,
+            1
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Per",
+          "scores": [
+            4,
+            null,
+            null,
+            5,
+            2
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "n": 5,
+      "itemsInPlay": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "inCompetition": [
+        "Kari",
+        "Ola"
+      ],
+      "outside": [
+        "Per"
+      ],
+      "ownPlaces": {
+        "Kari": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "Ola": [
+          2,
+          4,
+          1,
+          3,
+          5
+        ]
+      },
+      "votes": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "placeSum": [
+        3,
+        6,
+        4,
+        7,
+        10
+      ],
+      "scoreSum": [
+        11,
+        8,
+        10,
+        7,
+        2
+      ],
+      "groupPlace": [
+        1,
+        3,
+        2,
+        4,
+        5
+      ],
+      "readingOrder": [
+        1,
+        3,
+        2,
+        4,
+        5
+      ],
+      "bompoeng": {
+        "Kari": 2,
+        "Ola": 4
+      },
+      "maxBompoeng": 12,
+      "standings": null,
+      "winners": [],
+      "decidedBy": "ingen vinner"
+    }
+  }
+]

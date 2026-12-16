@@ -1,0 +1,4 @@
+# One line-ending convention on Windows and in CI, so diffs stay clean.
+* text=auto eol=lf
+*.png binary
+*.ico binary

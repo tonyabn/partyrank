@@ -1,0 +1,30 @@
+# Dependencies and build output
+node_modules
+dist
+coverage
+
+# Local secrets and machine-specific settings. Never commit these.
+.env.local
+.env.*.local
+*.local
+
+# Claude Code's personal settings
+.claude/settings.local.json
+
+# Supabase CLI working files
+supabase/.temp
+supabase/.branches
+
+# Test output
+test-results
+playwright-report
+
+# Logs
+*.log
+
+# Editors and operating systems
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db

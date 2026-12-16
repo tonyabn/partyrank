@@ -1,0 +1,1251 @@
+[
+  {
+    "name": "duelsRepeated",
+    "pins": "The head-to-head step runs once over each group of level items; it is not repeated inside groups that stay level.",
+    "input": {
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "withdrawn": [],
+      "players": [
+        {
+          "name": "Kari",
+          "scores": [
+            6,
+            3,
+            1,
+            4,
+            5,
+            2
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Ola",
+          "scores": [
+            4,
+            1,
+            5,
+            2,
+            3,
+            6
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Per",
+          "scores": [
+            3,
+            2,
+            1,
+            4,
+            5,
+            6
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Nina",
+          "scores": [
+            3,
+            6,
+            4,
+            1,
+            5,
+            2
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Lars",
+          "scores": [
+            6,
+            2,
+            5,
+            3,
+            4,
+            1
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Åse",
+          "scores": [
+            5,
+            2,
+            4,
+            3,
+            6,
+            1
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Bo",
+          "scores": [
+            2,
+            5,
+            1,
+            4,
+            6,
+            3
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "n": 6,
+      "itemsInPlay": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "inCompetition": [
+        "Kari",
+        "Ola",
+        "Per",
+        "Nina",
+        "Lars",
+        "Åse",
+        "Bo"
+      ],
+      "outside": [],
+      "ownPlaces": {
+        "Kari": [
+          1,
+          4,
+          6,
+          3,
+          2,
+          5
+        ],
+        "Ola": [
+          3,
+          6,
+          2,
+          5,
+          4,
+          1
+        ],
+        "Per": [
+          4,
+          5,
+          6,
+          3,
+          2,
+          1
+        ],
+        "Nina": [
+          4,
+          1,
+          3,
+          6,
+          2,
+          5
+        ],
+        "Lars": [
+          1,
+          5,
+          2,
+          4,
+          3,
+          6
+        ],
+        "Åse": [
+          2,
+          5,
+          3,
+          4,
+          1,
+          6
+        ],
+        "Bo": [
+          5,
+          2,
+          6,
+          3,
+          1,
+          4
+        ]
+      },
+      "votes": [
+        7,
+        7,
+        7,
+        7,
+        7,
+        7
+      ],
+      "placeSum": [
+        20,
+        28,
+        28,
+        28,
+        15,
+        28
+      ],
+      "scoreSum": [
+        29,
+        21,
+        21,
+        21,
+        34,
+        21
+      ],
+      "groupPlace": [
+        2,
+        3.5,
+        5.5,
+        3.5,
+        1,
+        5.5
+      ],
+      "readingOrder": [
+        5,
+        1,
+        2,
+        4,
+        3,
+        6
+      ],
+      "bompoeng": {
+        "Kari": 4,
+        "Ola": 16,
+        "Per": 10,
+        "Nina": 11,
+        "Lars": 9,
+        "Åse": 5,
+        "Bo": 7
+      },
+      "maxBompoeng": 18,
+      "standings": [
+        {
+          "player": "Kari",
+          "place": 1,
+          "bompoeng": 4
+        },
+        {
+          "player": "Åse",
+          "place": 2,
+          "bompoeng": 5
+        },
+        {
+          "player": "Bo",
+          "place": 3,
+          "bompoeng": 7
+        },
+        {
+          "player": "Lars",
+          "place": 4,
+          "bompoeng": 9
+        },
+        {
+          "player": "Per",
+          "place": 5,
+          "bompoeng": 10
+        },
+        {
+          "player": "Nina",
+          "place": 6,
+          "bompoeng": 11
+        },
+        {
+          "player": "Ola",
+          "place": 7,
+          "bompoeng": 16
+        }
+      ],
+      "winners": [
+        "Kari"
+      ],
+      "decidedBy": "bom"
+    }
+  },
+  {
+    "name": "duelPointsWinsOnly",
+    "pins": "Duel points are wins minus losses, not wins alone.",
+    "input": {
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "withdrawn": [],
+      "players": [
+        {
+          "name": "Kari",
+          "scores": [
+            5,
+            4,
+            3,
+            2,
+            1
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Ola",
+          "scores": [
+            5,
+            4,
+            3,
+            2,
+            1
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Per",
+          "scores": [
+            5,
+            3,
+            2,
+            4,
+            1
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Nina",
+          "scores": [
+            2,
+            4,
+            3,
+            5,
+            1
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Lars",
+          "scores": [
+            2,
+            3,
+            5,
+            4,
+            1
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "Åse",
+          "scores": [
+            2,
+            3,
+            5,
+            4,
+            1
+          ],
+          "tieKeys": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "n": 5,
+      "itemsInPlay": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "inCompetition": [
+        "Kari",
+        "Ola",
+        "Per",
+        "Nina",
+        "Lars",
+        "Åse"
+      ],
+      "outside": [],
+      "ownPlaces": {
+        "Kari": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "Ola": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "Per": [
+          1,
+          3,
+          4,
+          2,
+          5
+        ],
+        "Nina": [
+          4,
+          2,
+          3,
+          1,
+          5
+        ],
+        "Lars": [
+          4,
+          3,
+          1,
+          2,
+          5
+        ],
+        "Åse": [
+          4,
+          3,
+          1,
+          2,
+          5
+        ]
+      },
+      "votes": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "placeSum": [
+        15,
+        15,
+        15,
+        15,
+        30
+      ],
+      "scoreSum": [
+        21,
+        21,
+        21,
+        21,
+        6
+      ],
+      "groupPlace": [
+        2.5,
+        2.5,
+        2.5,
+        2.5,
+        5
+      ],
+      "readingOrder": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "bompoeng": {
+        "Kari": 4,
+        "Ola": 4,
+        "Per": 4,
+        "Nina": 4,
+        "Lars": 4,
+        "Åse": 4
+      },
+      "maxBompoeng": 12,
+      "standings": [
+        {
+          "player": "Kari",
+          "place": 1,
+          "bompoeng": 4
+        },
+        {
+          "player": "Ola",
+          "place": 1,
+          "bompoeng": 4
+        },
+        {
+          "player": "Per",
+          "place": 1,
+          "bompoeng": 4
+        },
+        {
+          "player": "Nina",
+          "place": 1,
+          "bompoeng": 4
+        },
+        {
+          "player": "Lars",
+          "place": 1,
+          "bompoeng": 4
+        },
+        {
+          "player": "Åse",
+          "place": 1,
+          "bompoeng": 4
+        }
+      ],
+      "winners": [
+        "Kari",
+        "Ola",
+        "Per",
+        "Nina",
+        "Lars",
+        "Åse"
+      ],
+      "decidedBy": "delt"
+    }
+  },
+  {
+    "name": "karaktererSoloItems",
+    "pins": "Karakterer uses only items that at least one other player in the competition scored.",
+    "input": {
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "withdrawn": [],
+      "players": [
+        {
+          "name": "Kari",
+          "scores": [
+            4,
+            6,
+            1,
+            2,
+            3
+          ],
+          "tieKeys": [
+            0,
+            1,
+            2,
+            4,
+            3
+          ]
+        },
+        {
+          "name": "Ola",
+          "scores": [
+            2,
+            4,
+            2,
+            6,
+            null
+          ],
+          "tieKeys": [
+            0,
+            1,
+            4,
+            3,
+            2
+          ]
+        },
+        {
+          "name": "Per",
+          "scores": [
+            4,
+            6,
+            1,
+            2,
+            null
+          ],
+          "tieKeys": [
+            2,
+            1,
+            4,
+            3,
+            0
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "n": 5,
+      "itemsInPlay": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "inCompetition": [
+        "Kari",
+        "Ola",
+        "Per"
+      ],
+      "outside": [],
+      "ownPlaces": {
+        "Kari": [
+          2,
+          1,
+          5,
+          4,
+          3
+        ],
+        "Ola": [
+          4,
+          2,
+          5,
+          1,
+          3
+        ],
+        "Per": [
+          2,
+          1,
+          5,
+          4,
+          3
+        ]
+      },
+      "votes": [
+        3,
+        3,
+        3,
+        3,
+        1
+      ],
+      "placeSum": [
+        8,
+        4,
+        15,
+        9,
+        3
+      ],
+      "scoreSum": [
+        10,
+        16,
+        4,
+        10,
+        3
+      ],
+      "groupPlace": [
+        2,
+        1,
+        5,
+        3,
+        4
+      ],
+      "readingOrder": [
+        2,
+        1,
+        4,
+        5,
+        3
+      ],
+      "bompoeng": {
+        "Kari": 2,
+        "Ola": 6,
+        "Per": 2
+      },
+      "maxBompoeng": 12,
+      "standings": [
+        {
+          "player": "Kari",
+          "place": 1,
+          "bompoeng": 2
+        },
+        {
+          "player": "Per",
+          "place": 1,
+          "bompoeng": 2
+        },
+        {
+          "player": "Ola",
+          "place": 3,
+          "bompoeng": 6
+        }
+      ],
+      "winners": [
+        "Kari",
+        "Per"
+      ],
+      "decidedBy": "delt"
+    }
+  },
+  {
+    "name": "karaktererAsDouble",
+    "pins": "Karakterer is compared exactly; comparing the correlation as a double would pick another winner.",
+    "input": {
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "withdrawn": [],
+      "players": [
+        {
+          "name": "Kari",
+          "scores": [
+            2,
+            4,
+            2,
+            4,
+            4
+          ],
+          "tieKeys": [
+            4,
+            1,
+            3,
+            0,
+            2
+          ]
+        },
+        {
+          "name": "Ola",
+          "scores": [
+            1,
+            5,
+            1,
+            5,
+            1
+          ],
+          "tieKeys": [
+            4,
+            1,
+            3,
+            0,
+            2
+          ]
+        },
+        {
+          "name": "Per",
+          "scores": [
+            5,
+            1,
+            3,
+            3,
+            5
+          ],
+          "tieKeys": [
+            4,
+            0,
+            3,
+            2,
+            1
+          ]
+        },
+        {
+          "name": "Nina",
+          "scores": [
+            4,
+            4,
+            2,
+            6,
+            1
+          ],
+          "tieKeys": [
+            1,
+            3,
+            0,
+            2,
+            4
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "n": 5,
+      "itemsInPlay": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "inCompetition": [
+        "Kari",
+        "Ola",
+        "Per",
+        "Nina"
+      ],
+      "outside": [],
+      "ownPlaces": {
+        "Kari": [
+          5,
+          2,
+          4,
+          1,
+          3
+        ],
+        "Ola": [
+          5,
+          2,
+          4,
+          1,
+          3
+        ],
+        "Per": [
+          2,
+          5,
+          4,
+          3,
+          1
+        ],
+        "Nina": [
+          2,
+          3,
+          4,
+          1,
+          5
+        ]
+      },
+      "votes": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "placeSum": [
+        14,
+        12,
+        16,
+        6,
+        12
+      ],
+      "scoreSum": [
+        12,
+        14,
+        8,
+        18,
+        11
+      ],
+      "groupPlace": [
+        4,
+        2,
+        5,
+        1,
+        3
+      ],
+      "readingOrder": [
+        4,
+        2,
+        5,
+        1,
+        3
+      ],
+      "bompoeng": {
+        "Kari": 2,
+        "Ola": 2,
+        "Per": 10,
+        "Nina": 6
+      },
+      "maxBompoeng": 12,
+      "standings": [
+        {
+          "player": "Kari",
+          "place": 1,
+          "bompoeng": 2
+        },
+        {
+          "player": "Ola",
+          "place": 1,
+          "bompoeng": 2
+        },
+        {
+          "player": "Nina",
+          "place": 3,
+          "bompoeng": 6
+        },
+        {
+          "player": "Per",
+          "place": 4,
+          "bompoeng": 10
+        }
+      ],
+      "winners": [
+        "Kari",
+        "Ola"
+      ],
+      "decidedBy": "delt"
+    }
+  },
+  {
+    "name": "toppenWholeMisses",
+    "pins": "Toppen compares misses exactly, halves included; rounding them to whole numbers would change the standings.",
+    "input": {
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "withdrawn": [],
+      "players": [
+        {
+          "name": "Kari",
+          "scores": [
+            6,
+            3,
+            1,
+            6,
+            null,
+            2,
+            4,
+            null,
+            2,
+            1
+          ],
+          "tieKeys": [
+            5,
+            2,
+            1,
+            0,
+            3,
+            4,
+            8,
+            6,
+            9,
+            7
+          ]
+        },
+        {
+          "name": "Ola",
+          "scores": [
+            null,
+            null,
+            1,
+            6,
+            4,
+            5,
+            5,
+            4,
+            2,
+            6
+          ],
+          "tieKeys": [
+            0,
+            9,
+            6,
+            3,
+            4,
+            2,
+            8,
+            1,
+            7,
+            5
+          ]
+        },
+        {
+          "name": "Per",
+          "scores": [
+            6,
+            3,
+            2,
+            6,
+            null,
+            2,
+            2,
+            4,
+            null,
+            3
+          ],
+          "tieKeys": [
+            0,
+            1,
+            8,
+            9,
+            6,
+            4,
+            2,
+            5,
+            7,
+            3
+          ]
+        },
+        {
+          "name": "Nina",
+          "scores": [
+            5,
+            6,
+            5,
+            4,
+            1,
+            1,
+            5,
+            6,
+            4,
+            6
+          ],
+          "tieKeys": [
+            3,
+            7,
+            1,
+            2,
+            0,
+            5,
+            8,
+            9,
+            4,
+            6
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "n": 10,
+      "itemsInPlay": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "inCompetition": [
+        "Kari",
+        "Ola",
+        "Per",
+        "Nina"
+      ],
+      "outside": [],
+      "ownPlaces": {
+        "Kari": [
+          2,
+          4,
+          9,
+          1,
+          5.5,
+          7,
+          3,
+          5.5,
+          8,
+          10
+        ],
+        "Ola": [
+          5.5,
+          5.5,
+          10,
+          1,
+          8,
+          3,
+          4,
+          7,
+          9,
+          2
+        ],
+        "Per": [
+          1,
+          4,
+          10,
+          2,
+          5.5,
+          9,
+          8,
+          3,
+          5.5,
+          7
+        ],
+        "Nina": [
+          5,
+          2,
+          4,
+          7,
+          9,
+          10,
+          6,
+          3,
+          8,
+          1
+        ]
+      },
+      "votes": [
+        3,
+        3,
+        4,
+        4,
+        2,
+        4,
+        4,
+        3,
+        3,
+        4
+      ],
+      "placeSum": [
+        8,
+        10,
+        33,
+        11,
+        17,
+        29,
+        21,
+        13,
+        25,
+        20
+      ],
+      "scoreSum": [
+        17,
+        12,
+        9,
+        22,
+        5,
+        10,
+        16,
+        14,
+        8,
+        16
+      ],
+      "groupPlace": [
+        1,
+        3,
+        8,
+        2,
+        10,
+        7,
+        6,
+        4,
+        9,
+        5
+      ],
+      "readingOrder": [
+        1,
+        4,
+        2,
+        8,
+        10,
+        7,
+        6,
+        3,
+        9,
+        5
+      ],
+      "bompoeng": {
+        "Kari": 19,
+        "Ola": 24,
+        "Per": 18,
+        "Nina": 24
+      },
+      "maxBompoeng": 50,
+      "standings": [
+        {
+          "player": "Per",
+          "place": 1,
+          "bompoeng": 18
+        },
+        {
+          "player": "Kari",
+          "place": 2,
+          "bompoeng": 19
+        },
+        {
+          "player": "Nina",
+          "place": 3,
+          "bompoeng": 24
+        },
+        {
+          "player": "Ola",
+          "place": 4,
+          "bompoeng": 24
+        }
+      ],
+      "winners": [
+        "Per"
+      ],
+      "decidedBy": "bom"
+    }
+  }
+]
