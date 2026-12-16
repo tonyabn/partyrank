@@ -487,3 +487,39 @@ textarea {
 .dialog {
   box-shadow: 0 0 0 1px var(--color-line);
 }
+
+.row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: var(--tap-target);
+  margin: var(--space-2) 0;
+}
+
+.row-between .linkish,
+.center .linkish {
+  min-height: var(--tap-target);
+}
+
+.center {
+  text-align: center;
+}
+
+.rate-card > .button {
+  margin-top: var(--space-4);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.missing-card {
+  background: var(--color-apricot);
+}
+
+.button.wide {
+  width: 100%;
+  margin-top: var(--space-4);
+}

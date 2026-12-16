@@ -209,70 +209,122 @@ export function Tasting({ view, state }: Props) {
   const { run, busy, failure } = useRun(view, state.game.id)
   const [revealing, setRevealing] = useState(false)
   const mine = state.mine ?? { scores: [], order: [], locked: false }
-  const numbers = Array.from({ length: state.game.beers }, (_, i) => i + 1)
+  const total = state.game.beers
   const scoreOf = (n: number) => mine.scores.find((s) => s.number === n)?.score ?? null
+  const unrated = Array.from({ length: total }, (_, i) => i + 1).filter((n) => scoreOf(n) === null)
+  // The drink on screen, or null for the player's list.
+  const [at, setAt] = useState<number | null>(() => (mine.locked ? null : (unrated[0] ?? null)))
+  const [picked, setPicked] = useState<number | null>(() => (at === null ? null : scoreOf(at)))
+
+  const go = (n: number | null) => {
+    setAt(n)
+    setPicked(n === null ? null : scoreOf(n))
+    window.scrollTo(0, 0)
+  }
+  // After drink n: the next unrated drink after it, else any unrated one, else the list.
+  const nextAfter = (n: number) => unrated.find((u) => u > n) ?? unrated.find((u) => u !== n) ?? null
+
+  async function save(n: number) {
+    if (picked === null) return
+    if (picked !== scoreOf(n) && !(await run('rate', { number: n, score: picked }))) return
+    const left = unrated.filter((u) => u !== n)
+    go(left.find((u) => u > n) ?? left[0] ?? null)
+  }
+
+  if (at !== null && !mine.locked) {
+    const rated = total - unrated.length
+    return (
+      <main className="shell">
+        <p className="eyebrow">{state.game.title}</p>
+        <h1>{fill(t['taste.drink'], { number: at, total })}</h1>
+        <progress className="meter" max={total} value={rated} aria-label={fill(t['taste.statusRow'], { rated, total })} />
+        <StatusNotices view={view} />
+        {failure && <Notice tone="error">{failure}</Notice>}
+
+        <section className="card rate-card">
+          <h2>{t['taste.question']}</h2>
+          <div className="score-row" role="group" aria-label={t['taste.question']}>
+            {[1, 2, 3, 4, 5].map((s) => (
+              <button
+                key={s}
+                type="button"
+                className={`score${picked === s ? ' chosen' : ''}`}
+                aria-pressed={picked === s}
+                disabled={busy}
+                onClick={() => setPicked(s)}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="button" disabled={busy || picked === null} onClick={() => void save(at)}>
+            {unrated.filter((u) => u !== at).length === 0 ? t['taste.saveLast'] : t['taste.saveNext']}
+          </button>
+          <p className="hint">{t['taste.lead']}</p>
+        </section>
+
+        <div className="row-between">
+          {at > 1 ? (
+            <button type="button" className="linkish" disabled={busy} onClick={() => go(at - 1)}>
+              {t['taste.prev']}
+            </button>
+          ) : (
+            <span />
+          )}
+          <button type="button" className="linkish" disabled={busy} onClick={() => go(nextAfter(at))}>
+            {t['taste.skip']}
+          </button>
+        </div>
+        <p className="center">
+          <button type="button" className="linkish" disabled={busy} onClick={() => go(null)}>
+            {t['taste.toList']}
+          </button>
+        </p>
+      </main>
+    )
+  }
+
   const list = myList(mine.scores, mine.order)
-  const missing = state.game.beers - mine.scores.length
   const isHost = state.me?.host === true
   const unlocked = state.players.filter((p) => !p.locked).map((p) => p.nickname)
 
   return (
     <main className="shell">
       <p className="eyebrow">{state.game.title}</p>
-      <h1>{t['taste.heading']}</h1>
-      <p className="lead">{t['taste.lead']}</p>
+      <h1>{t['taste.myList']}</h1>
       <StatusNotices view={view} />
       {failure && <Notice tone="error">{failure}</Notice>}
 
-      {numbers.map((n) => {
-        const score = scoreOf(n)
-        return (
-          <section key={n} className="card rate-card">
-            <h2>{fill(t['taste.number'], { number: n })}</h2>
-            <div className="score-row" role="group" aria-label={fill(t['taste.number'], { number: n })}>
-              {[1, 2, 3, 4, 5].map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={`score${score === s ? ' chosen' : ''}`}
-                  aria-pressed={score === s}
-                  disabled={busy || mine.locked}
-                  onClick={() => void run('rate', { number: n, score: s })}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-            <p className="hint">
-              {score === null ? t['taste.notRated'] : fill(t['taste.saved'], { score })}
-              {score !== null && !mine.locked && (
-                <>
-                  {' · '}
-                  <button type="button" className="linkish" disabled={busy} onClick={() => void run('rate', { number: n, score: null })}>
-                    {t['taste.clear']}
-                  </button>
-                </>
-              )}
-            </p>
-          </section>
-        )
-      })}
+      {!mine.locked && unrated.length > 0 && (
+        <section className="card missing-card">
+          <p className="lead">{fill(t['taste.missing'], { count: unrated.length })}</p>
+          <div className="chips">
+            {unrated.map((n) => (
+              <button key={n} type="button" className="button small" onClick={() => go(n)}>
+                {fill(t['taste.short'], { number: n })}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="card">
-        <h2>{t['taste.myList']}</h2>
-        <p className="hint">{t['taste.myListHint']}</p>
+        {list.length > 0 && <p className="hint">{t['taste.myListHint']}</p>}
         <ol className="list">
           {list.map((s, i) => (
             <li key={s.number} className="list-row">
               <span className="grow">
-                {fill(t['taste.number'], { number: s.number })} · {s.score}
+                <strong>{s.score}</strong> · {fill(t['taste.short'], { number: s.number })}
               </span>
               {!mine.locked && (
                 <>
+                  <button type="button" className="linkish" disabled={busy} onClick={() => go(s.number)}>
+                    {t['taste.edit']}
+                  </button>
                   <button
                     type="button"
                     className="button small secondary"
-                    aria-label={t['taste.up']}
+                    aria-label={fill(t['taste.up'], { number: s.number })}
                     disabled={busy || moveInList(list, i, -1) === null}
                     onClick={() => void run('set_order', { order: moveInList(list, i, -1) })}
                   >
@@ -281,7 +333,7 @@ export function Tasting({ view, state }: Props) {
                   <button
                     type="button"
                     className="button small secondary"
-                    aria-label={t['taste.down']}
+                    aria-label={fill(t['taste.down'], { number: s.number })}
                     disabled={busy || moveInList(list, i, 1) === null}
                     onClick={() => void run('set_order', { order: moveInList(list, i, 1) })}
                   >
@@ -300,12 +352,9 @@ export function Tasting({ view, state }: Props) {
             </button>
           </>
         ) : (
-          <>
-            {missing > 0 && <p className="hint">{fill(t['taste.missing'], { count: missing })}</p>}
-            <button type="button" className="button" disabled={busy} onClick={() => void run('lock_list', { locked: true })}>
-              {t['taste.lock']}
-            </button>
-          </>
+          <button type="button" className="button" disabled={busy} onClick={() => void run('lock_list', { locked: true })}>
+            {t['taste.lock']}
+          </button>
         )}
       </section>
 
@@ -314,13 +363,13 @@ export function Tasting({ view, state }: Props) {
         state={state}
         extra={(p) => (
           <span className="hint">
-            {p.locked ? t['taste.statusLocked'] : fill(t['taste.statusRow'], { rated: p.rated, total: state.game.beers })}
+            {p.locked ? t['taste.statusLocked'] : fill(t['taste.statusRow'], { rated: p.rated, total })}
           </span>
         )}
       />
 
       {isHost && (
-        <button type="button" className="button" disabled={busy} onClick={() => setRevealing(true)}>
+        <button type="button" className="button wide" disabled={busy} onClick={() => setRevealing(true)}>
           {t['taste.reveal']}
         </button>
       )}
