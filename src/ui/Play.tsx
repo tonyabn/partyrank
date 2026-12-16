@@ -361,7 +361,7 @@ export function Results({ view, state }: Props) {
       <StatusNotices view={view} />
 
       <section className="card">
-        <p className="lead">
+        <p className="lead winner">
           {winners.length === 0
             ? t['result.noWinner']
             : fill(winners.length === 1 ? t['result.winner'] : t['result.winners'], { names: winners.join(' og ') })}

@@ -2,27 +2,33 @@
 
 h2 {
   margin: var(--space-5) 0 var(--space-3);
-  font-size: 1.2rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
 }
 
 a {
-  color: var(--color-accent);
+  color: var(--color-text);
+  text-underline-offset: 0.2em;
 }
 
 .lead {
   color: var(--color-text);
+  font-size: 1.05rem;
 }
 
 .eyebrow {
   margin: 0 0 var(--space-2);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
 }
 
 .small-print,
 .hint {
   font-size: 0.85rem;
+  color: var(--color-text-muted);
 }
 
 .back {
@@ -31,40 +37,48 @@ a {
   min-height: var(--tap-target);
   line-height: var(--tap-target);
   text-decoration: none;
+  font-weight: 500;
 }
 
 .stack {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin: var(--space-4) 0;
 }
 
 .row {
   display: flex;
-  gap: var(--space-3);
+  gap: var(--space-2);
   justify-content: flex-end;
   margin-top: var(--space-4);
 }
 
+/* Buttons: pills. Primary is solid, secondary is a quiet outline. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: var(--tap-target);
   padding: 0 var(--space-4);
-  border: 2px solid var(--color-accent);
-  border-radius: var(--radius);
-  background: var(--color-accent);
-  color: #1b130a;
+  border: 1.5px solid var(--color-primary);
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
+  transition: transform 0.08s ease;
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .button.secondary {
   background: transparent;
-  color: var(--color-accent);
+  color: var(--color-text);
+  border-color: var(--color-line);
 }
 
 .button.small {
@@ -74,7 +88,7 @@ a {
 }
 
 .button:disabled {
-  opacity: 0.6;
+  opacity: 0.45;
   cursor: default;
 }
 
@@ -82,8 +96,10 @@ a {
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
-.score:focus-visible {
-  outline: 3px solid var(--color-text);
+.score:focus-visible,
+.linkish:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -100,6 +116,7 @@ form {
 
 .field label {
   font-weight: 600;
+  color: var(--color-text);
 }
 
 input,
@@ -107,53 +124,63 @@ textarea,
 select {
   min-height: var(--tap-target);
   padding: 0 var(--space-3);
-  border: 2px solid #4a4038;
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-small);
+  background: var(--color-field);
   color: var(--color-text);
   font: inherit;
   font-size: max(16px, 1rem);
 }
 
+input:hover,
+textarea:hover,
+select:hover {
+  border-color: var(--color-line);
+}
+
 input[aria-invalid='true'] {
-  border-color: #e0715b;
+  border-color: var(--color-danger);
 }
 
 .field p {
   margin: 0;
 }
 
-.error,
-.notice-error {
-  color: #f19a86;
+.error {
+  color: var(--color-danger);
 }
 
 .notice {
+  margin-bottom: var(--space-3);
   padding: var(--space-3);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-mint);
   color: var(--color-text);
 }
 
 .notice-error {
-  border-left: 4px solid #e0715b;
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 
 .warn {
-  color: var(--color-accent);
+  color: var(--color-danger);
+  font-weight: 500;
 }
 
-.card,
-.banner {
-  margin-bottom: var(--space-4);
-  padding: var(--space-3);
+/* Panels: soft pastel surfaces with big rounded corners, no lines. */
+.card {
+  margin-bottom: var(--space-3);
+  padding: var(--space-4) var(--space-3);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-oat);
 }
 
 .banner {
   margin: 0;
-  border-radius: 0;
+  padding: var(--space-3);
+  background: var(--color-apricot);
+  color: var(--color-text);
 }
 
 .list {
@@ -165,10 +192,15 @@ input[aria-invalid='true'] {
 .list-row {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-height: var(--tap-target);
   padding: var(--space-2) 0;
-  border-bottom: 1px solid #332b25;
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-text);
+}
+
+.list-row:last-child {
+  border-bottom: 0;
 }
 
 .grow {
@@ -177,17 +209,24 @@ input[aria-invalid='true'] {
 }
 
 .tag {
+  display: inline-block;
   margin-left: var(--space-2);
-  padding: 0.1rem 0.5rem;
+  padding: 0.15rem 0.6rem;
   border-radius: 999px;
-  background: #3a3029;
-  color: var(--color-text-muted);
+  background: var(--color-mint);
+  color: var(--color-text);
   font-size: 0.75rem;
+  font-weight: 500;
+  vertical-align: 0.1em;
 }
 
 .how {
   padding-left: 1.25rem;
   color: var(--color-text-muted);
+}
+
+.how li {
+  margin-bottom: var(--space-2);
 }
 
 .qr-card {
@@ -207,8 +246,9 @@ input[aria-invalid='true'] {
 .code {
   text-align: center;
   font-size: 1.6rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--color-text);
 }
 
@@ -221,17 +261,18 @@ input[aria-invalid='true'] {
   width: min(28rem, calc(100vw - 2rem));
   border: none;
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--color-bg);
   color: var(--color-text);
   padding: var(--space-4);
 }
 
 .dialog::backdrop {
-  background: rgb(0 0 0 / 0.6);
+  background: rgb(8 20 15 / 0.55);
 }
 
 .dialog h2 {
   margin-top: 0;
+  font-size: 1.4rem;
 }
 
 /* Blind mode ------------------------------------------------------------ */
@@ -249,37 +290,48 @@ textarea {
   margin-top: var(--space-1);
 }
 
+.card input,
+.card textarea,
+.card select {
+  background: var(--color-chip);
+}
+
 .card h2 {
   margin-top: 0;
 }
 
 .card > .button {
+  margin-bottom: var(--space-3);
   width: 100%;
   margin-top: var(--space-3);
 }
 
 .big-card {
   text-align: center;
+  background: var(--color-mint);
 }
 
 .big-letter {
-  margin: 0;
-  font-size: 5rem;
-  font-weight: 800;
+  margin: 0 0 var(--space-2);
+  font-size: 6rem;
+  font-weight: 700;
   line-height: 1;
-  color: var(--color-accent);
+  letter-spacing: -0.04em;
+  color: var(--color-text);
 }
 
 .pair {
   min-width: 2.5rem;
   font-size: 1.3rem;
-  color: var(--color-accent);
+  font-weight: 600;
+  color: var(--color-text);
 }
 
 .meter {
   width: 100%;
-  height: 0.75rem;
-  accent-color: var(--color-accent);
+  height: 0.6rem;
+  margin-bottom: var(--space-3);
+  accent-color: var(--color-primary);
 }
 
 .inline-form {
@@ -294,23 +346,24 @@ textarea {
 
 .score {
   min-height: var(--tap-target);
-  border: 2px solid var(--color-accent);
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--color-accent);
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-chip);
+  color: var(--color-text);
   font: inherit;
-  font-size: 1.3rem;
-  font-weight: 700;
+  font-size: 1.2rem;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .score.chosen {
-  background: var(--color-accent);
-  color: #1b130a;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 700;
 }
 
 .score:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: default;
 }
 
@@ -318,35 +371,119 @@ textarea {
   opacity: 1;
 }
 
+.rate-card h2 {
+  margin-bottom: var(--space-3);
+}
+
+.rate-card .hint {
+  margin: var(--space-2) 0 0;
+}
+
 .linkish {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-accent);
+  color: var(--color-text);
   font: inherit;
   text-decoration: underline;
+  text-underline-offset: 0.2em;
   cursor: pointer;
 }
 
 .table-wrap {
   overflow-x: auto;
   margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-oat);
 }
 
 .score-table {
   border-collapse: collapse;
   width: 100%;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .score-table th,
 .score-table td {
   padding: var(--space-2);
-  border-bottom: 1px solid #332b25;
+  border-bottom: 1px solid var(--color-line);
   text-align: center;
   white-space: nowrap;
 }
 
+.score-table thead th {
+  font-weight: 600;
+}
+
+.score-table tr:last-child th,
+.score-table tr:last-child td {
+  border-bottom: 0;
+}
+
 .score-table th[scope='row'] {
+  font-weight: 500;
   text-align: left;
   white-space: normal;
+}
+
+/* Lists that stand on their own get a soft panel, like the cards. */
+.shell > .list {
+  margin-bottom: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-mint);
+}
+
+.winner {
+  margin-bottom: var(--space-2);
+  font-size: 1.9rem;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.card:has(.winner) {
+  background: var(--color-apricot);
+}
+
+.score-table thead th:first-child {
+  text-align: left;
+}
+
+.score-table th[scope='row'] {
+  min-width: 9rem;
+}
+
+.shell > .list .tag {
+  background: var(--color-chip);
+}
+
+.meter {
+  appearance: none;
+  height: 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-mint);
+  overflow: hidden;
+}
+
+.meter::-webkit-progress-bar {
+  background: var(--color-mint);
+  border-radius: 999px;
+}
+
+.meter::-webkit-progress-value {
+  background: var(--color-primary);
+  border-radius: 999px;
+}
+
+.meter::-moz-progress-bar {
+  background: var(--color-primary);
+  border-radius: 999px;
+}
+
+.dialog {
+  box-shadow: 0 0 0 1px var(--color-line);
 }

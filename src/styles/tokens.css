@@ -1,10 +1,25 @@
-/* Design tokens. Dark theme only: the game is played in dim rooms, phone in hand. */
+/* Design tokens. Soft Nordic: white or deep spruce, pastel panels, pill
+   buttons, Schibsted Grotesk. Light or dark follows the phone's setting. */
+@import '@fontsource/schibsted-grotesk/latin-400.css';
+@import '@fontsource/schibsted-grotesk/latin-500.css';
+@import '@fontsource/schibsted-grotesk/latin-600.css';
+@import '@fontsource/schibsted-grotesk/latin-700.css';
+
 :root {
-  --color-bg: #14110f;
-  --color-surface: #211c18;
-  --color-text: #f4ede4;
-  --color-text-muted: #b5a898;
-  --color-accent: #e0a23b;
+  --color-bg: #ffffff;
+  --color-text: #10291f;
+  --color-text-muted: #4a5e54;
+  --color-line: #d6e2da;
+  --color-primary: #10291f;
+  --color-on-primary: #ffffff;
+  --color-mint: #e8f3ec;
+  --color-apricot: #fbede6;
+  --color-oat: #f6f1e4;
+  --color-chip: #ffffff;
+  --color-field: #f4f6f3;
+  --color-danger: #a8352b;
+  --color-danger-bg: #fbe6e2;
+  --color-focus: #2f7d5b;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -12,13 +27,33 @@
   --space-4: 1.5rem;
   --space-5: 2.5rem;
 
-  --radius: 0.75rem;
+  --radius: 1.125rem;
+  --radius-small: 0.75rem;
   --tap-target: 3rem;
 
-  color-scheme: dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light dark;
+  font-family: 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 112.5%;
   line-height: 1.45;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0e1c16;
+    --color-text: #e9f1ec;
+    --color-text-muted: #a9bcb2;
+    --color-line: #254238;
+    --color-primary: #cde8d7;
+    --color-on-primary: #0e1c16;
+    --color-mint: #16302a;
+    --color-apricot: #33241f;
+    --color-oat: #1e2a24;
+    --color-chip: #0e1c16;
+    --color-field: #1a2a23;
+    --color-danger: #f0a397;
+    --color-danger-bg: #3a1f1b;
+    --color-focus: #8fd1ae;
+  }
 }
 
 * {
@@ -42,9 +77,13 @@ body {
 
 h1 {
   margin: 0 0 var(--space-3);
-  font-size: 2rem;
-  line-height: 1.15;
-  color: var(--color-accent);
+  font-size: 2.1rem;
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 p {
