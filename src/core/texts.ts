@@ -174,6 +174,7 @@ export const t = {
   'result.decidedBy.karakterer': 'Avgjort på karakterene.',
   'result.group': 'Gjengens liste',
   'result.groupRow': '{place}. {name}',
+  'result.shared': 'delt',
   'result.number': 'nr. {number}',
   'result.standings': 'Hvem var mest enig med gjengen?',
   'result.bom': '{count} bompoeng',

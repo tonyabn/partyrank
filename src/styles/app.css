@@ -622,3 +622,7 @@ textarea {
 .guess-detail .wrong > span:last-child {
   color: var(--color-danger);
 }
+
+.guess-player summary.list-row {
+  border-bottom: 0;
+}

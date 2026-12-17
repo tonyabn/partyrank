@@ -501,9 +501,16 @@ export function Results({ view, state }: Props) {
       <ol className="list">
         {group.map(({ n, place }) => {
           const b = beer(n)
+          // Beers level with each other share an averaged place (1.5); show the
+          // place they start at (1.) and mark it as shared.
+          const shown = 1 + group.filter((g) => g.place < place).length
+          const shared = group.filter((g) => g.place === place).length > 1
           return (
             <li key={n} className="list-row">
-              <span className="grow">{fill(t['result.groupRow'], { place, name: b?.name ?? '' })}</span>
+              <span className="grow">
+                {fill(t['result.groupRow'], { place: shown, name: b?.name ?? '' })}
+                {shared && <span className="tag">{t['result.shared']}</span>}
+              </span>
               <span className="hint">
                 {fill(t['result.number'], { number: n })} · {b?.letter}
               </span>
@@ -514,16 +521,18 @@ export function Results({ view, state }: Props) {
 
       <h2>{t['result.standings']}</h2>
       {small && <p className="hint">{t['result.smallStandings']}</p>}
-      <ol className="list">
-        {(result?.standings ?? []).map((s) => (
+      {!small && (
+        <ol className="list">
+          {(result?.standings ?? []).map((s) => (
           <li key={s.player} className="list-row">
             <span className="grow">
               {s.place}. {nameOf(state, Number(s.player))}
             </span>
             <span className="hint">{fill(t['result.bom'], { count: s.bompoeng })}</span>
           </li>
-        ))}
-      </ol>
+          ))}
+        </ol>
+      )}
       {outside.length > 0 && (
         <p className="hint">
           {t['result.outside']}: {outside.map((p) => p.nickname).join(', ')}
