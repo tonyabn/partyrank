@@ -54,3 +54,24 @@ export function updateMyGame(game: { id: string; title: string; code: string | n
 export function forgetMyGame(id: string) {
   write(readMyGames().filter((g) => g.id !== id))
 }
+
+/** Forgets every game on this phone, when another account signs in or this one signs out. */
+export function forgetAllMyGames() {
+  write([])
+}
+
+/** The account's own games as the server knows them, newest first; null if it could not ask. */
+export function parseServerGames(result: unknown): { id: string; title: string; code: string | null; phase: string }[] | null {
+  if (typeof result !== 'object' || result === null) return null
+  const games = (result as { games?: unknown }).games
+  if (!Array.isArray(games)) return null
+  const out = []
+  for (const g of games) {
+    if (typeof g !== 'object' || g === null) return null
+    const { id, title, code, phase } = g as Record<string, unknown>
+    if (typeof id !== 'string' || typeof title !== 'string' || typeof phase !== 'string') return null
+    if (code !== null && typeof code !== 'string') return null
+    out.push({ id, title, code, phase })
+  }
+  return out
+}

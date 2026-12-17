@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { parseRoute } from './core/route.ts'
+import { Account } from './ui/Account.tsx'
 import { Create } from './ui/Create.tsx'
 import { GameScreen } from './ui/Game.tsx'
 import { Home } from './ui/Home.tsx'
@@ -24,6 +25,9 @@ export function App() {
       break
     case 'join':
       screen = <Join key={route.code} initialCode={route.code} />
+      break
+    case 'account':
+      screen = <Account back={route.back} />
       break
     case 'game':
     case 'invite':

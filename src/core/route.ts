@@ -7,6 +7,7 @@ export type Route =
   | { name: 'join'; code: string }
   | { name: 'game'; id: string }
   | { name: 'invite'; id: string }
+  | { name: 'account'; back: string | null }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
@@ -16,6 +17,10 @@ export function parseRoute(hash: string): Route {
   if (head === 'ny' && parts.length === 1) return { name: 'create' }
   if (head === 'j' && parts.length <= 2) {
     return { name: 'join', code: (arg ?? '').replace(/[^0-9]/g, '').slice(0, 8) }
+  }
+  if (head === 'bruker' && parts.length <= 2) {
+    const back = arg?.toLowerCase() ?? ''
+    return { name: 'account', back: UUID.test(back) ? back : null }
   }
   if (head === 'g' && arg !== undefined) {
     const id = arg.toLowerCase()
@@ -41,6 +46,8 @@ export function href(route: Route): string {
       return `#/g/${route.id}`
     case 'invite':
       return `#/g/${route.id}/inviter`
+    case 'account':
+      return route.back === null ? '#/bruker' : `#/bruker/${route.back}`
   }
 }
 

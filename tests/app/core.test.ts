@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { contentSecurityPolicy } from '../../src/core/csp.ts'
 import { formatCode, parseCode } from '../../src/core/names.ts'
 import { CLIENT_CODES, parseReply, parseState, SERVER_CODES, stateOf } from '../../src/core/reply.ts'
+import { ACCOUNT_DOMAIN, cleanUsername, passwordOk, usernameEmail } from '../../src/core/account.ts'
 import { href, parseRoute } from '../../src/core/route.ts'
 import { errorText, fill } from '../../src/core/texts.ts'
 import type { ErrorContext } from '../../src/core/texts.ts'
@@ -36,9 +37,33 @@ describe('routes', () => {
       { name: 'join', code: '12345678' },
       { name: 'game', id: ID },
       { name: 'invite', id: ID },
+      { name: 'account', back: null },
+      { name: 'account', back: ID },
     ] as const) {
       expect(parseRoute(href(route))).toEqual(route)
     }
+  })
+})
+
+describe('usernames', () => {
+  it('accepts 3–15 letters a–å, digits, - and _, in lower case', () => {
+    expect(cleanUsername('  Kari_99 ')).toBe('kari_99')
+    expect(cleanUsername('Bjørn-Åge')).toBe('bjørn-åge')
+    for (const bad of ['ab', 'a'.repeat(16), 'kari nordmann', 'kari@x', '<b>', '']) expect(cleanUsername(bad)).toBeNull()
+  })
+  it('maps a username to one fixed made-up address, the same for every case', () => {
+    expect(usernameEmail('kari')).toBe('u6b617269@' + ACCOUNT_DOMAIN)
+    expect(usernameEmail(cleanUsername('ØØØØØØØØØØØØØØØ')!).split('@')[0]!.length).toBeLessThanOrEqual(64)
+    expect(usernameEmail(cleanUsername('Kari')!)).toBe(usernameEmail(cleanUsername('KARI')!))
+  })
+  it('needs a password of at least eight characters', () => {
+    expect(passwordOk('1234567')).toBe(false)
+    expect(passwordOk('12345678')).toBe(true)
+    expect(passwordOk('x'.repeat(73))).toBe(false)
+  })
+  it('opens the account page from #/bruker, with or without a game to go back to', () => {
+    expect(parseRoute('#/bruker')).toEqual({ name: 'account', back: null })
+    expect(parseRoute('#/bruker/nope')).toEqual({ name: 'account', back: null })
   })
 })
 

@@ -4,6 +4,7 @@ import { moveInList, placeAt, waiting } from '../core/mylist.ts'
 import type { GameState } from '../core/reply.ts'
 import { fill, t } from '../core/texts.ts'
 import type { GameView } from '../game/useGame.ts'
+import { AccountNudge } from './Account.tsx'
 import { PlayerRows, StatusNotices } from './Lobby.tsx'
 import { ConfirmDialog, Notice } from './parts.tsx'
 import { useRun } from './useRun.ts'
@@ -177,6 +178,7 @@ export function Tasting({ view, state }: Props) {
       <p className="lead">{opened === 0 ? t['rank.noneYet'] : fill(t['rank.poured'], { opened, total })}</p>
       <StatusNotices view={view} />
       {failure && <Notice tone="error">{failure}</Notice>}
+      <AccountNudge gameId={state.game.id} />
 
       {isHost && opened < total && (
         <section className="card pour-card">

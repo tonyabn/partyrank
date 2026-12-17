@@ -223,6 +223,33 @@ describe('get_state', () => {
   })
 })
 
+describe('my_games', () => {
+  it("lists only the caller's own games, newest first, with exactly id, title, phase and code", async () => {
+    const a = await newGame('Første')
+    const b = await newGame('Andre')
+    const ola = randomUUID()
+    ok((await join(a.code, 'Ola', ola)).reply)
+    ok((await join(b.code, 'Ola', ola)).reply)
+    await t.owner(`update app.games set phase = 'tasting' where id = $1`, [a.id])
+    const games = ok(await cmd(ola, 'my_games')).games as Record<string, unknown>[]
+    expect(games.map((x) => x.title)).toEqual(['Andre', 'Første'])
+    for (const x of games) expect(Object.keys(x).sort()).toEqual(['code', 'id', 'phase', 'title'])
+    expect(games[0]).toMatchObject({ id: b.id, phase: 'lobby', code: b.code })
+    expect(games[1]).toMatchObject({ id: a.id, phase: 'tasting', code: null })
+    expect(ok(await cmd(randomUUID(), 'my_games')).games).toEqual([])
+    const text = JSON.stringify(await cmd(ola, 'my_games'))
+    expect(text).not.toContain(a.host)
+    expect(text).not.toContain(ola)
+  })
+
+  it('drops a game once the player is removed from it', async () => {
+    const g = await newGame()
+    const ola = await join(g.code, 'Ola')
+    ok(await cmd(g.host, 'remove_player', { game: g.id, seat: 2 }))
+    expect(ok(await cmd(ola.uid, 'my_games')).games).toEqual([])
+  })
+})
+
 describe('remove_player', () => {
   it('removes a seat; the player may join again, also with the same name', async () => {
     const g = await newGame()

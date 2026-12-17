@@ -103,10 +103,14 @@ function Gone({ code }: { code: string }) {
         <a className="button" href={href({ name: 'join', code })}>
           {t['gone.join']}
         </a>
+        <a className="button secondary" href={href({ name: 'account', back: null })}>
+          {t['gone.signIn']}
+        </a>
         <a className="button secondary" href={href({ name: 'home' })}>
           {t['common.home']}
         </a>
       </div>
+      <p className="hint">{t['gone.signInHint']}</p>
     </main>
   )
 }
