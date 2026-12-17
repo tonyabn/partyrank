@@ -277,6 +277,9 @@ export function Results({ view, state }: Props) {
           ))}
         </ol>
       )}
+      {!small && new Set((result?.standings ?? []).map((s) => s.bompoeng)).size < (result?.standings ?? []).length && (
+        <p className="hint">{t['result.tieRule']}</p>
+      )}
       {outside.length > 0 && (
         <p className="hint">
           {t['result.outside']}: {outside.map((p) => p.nickname).join(', ')}
