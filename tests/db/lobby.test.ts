@@ -77,7 +77,7 @@ describe('create_game', () => {
     const { state, id, code } = await newGame()
     expect(code).toMatch(/^[0-9]{8}$/)
     expect(state).toStrictEqual({
-      game: { id, code, title: 'Juleølsmaking', mode: 'blind', phase: 'lobby', rev: state.game.rev, beers: 0 },
+      game: { id, code, title: 'Juleølsmaking', mode: 'blind', phase: 'lobby', rev: state.game.rev, opened: 0, beers: 0 },
       players: [P(1, 'Kari', true)],
       me: ME(1, true),
       beers: [],
@@ -197,7 +197,7 @@ describe('get_state', () => {
     const state = ok(reply).state
     expect(Object.keys(ok(reply))).toEqual(['state'])
     expect(Object.keys(state).sort()).toEqual(['game', 'me', 'players'])
-    expect(Object.keys(state.game).sort()).toEqual(['beers', 'code', 'id', 'mode', 'phase', 'rev', 'title'])
+    expect(Object.keys(state.game).sort()).toEqual(['beers', 'code', 'id', 'mode', 'opened', 'phase', 'rev', 'title'])
     for (const p of state.players) expect(Object.keys(p).sort()).toEqual(['host', 'locked', 'nickname', 'rated', 'role', 'seat'])
     expect(Object.keys(state.me).sort()).toEqual(['host', 'role', 'seat'])
     const text = JSON.stringify(reply)

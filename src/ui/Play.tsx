@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { moveInList, myList } from '../core/mylist.ts'
 import type { GameState } from '../core/reply.ts'
 import { fill, t } from '../core/texts.ts'
 import type { GameView } from '../game/useGame.ts'
@@ -9,7 +8,6 @@ import { useRun } from './useRun.ts'
 
 type Props = { view: GameView; state: GameState }
 
-const NORWEGIAN = new Intl.Collator('nb', { sensitivity: 'base' })
 
 const nameOf = (state: GameState, seat: number) => state.players.find((p) => p.seat === seat)?.nickname ?? `#${seat}`
 const nameOfRole = (state: GameState, role: 'wrapper' | 'shuffler') =>
@@ -207,260 +205,6 @@ export function Shuffling({ view, state }: Props) {
   )
 }
 
-export function Tasting({ view, state }: Props) {
-  const { run, busy, failure } = useRun(view, state.game.id)
-  const [revealing, setRevealing] = useState(false)
-  const mine = state.mine ?? { scores: [], order: [], locked: false, guesses: [] }
-  const total = state.game.beers
-  const scoreOf = (n: number) => mine.scores.find((s) => s.number === n)?.score ?? null
-  // The guessing list: every beer in play, in Norwegian order (Aa sorts as Å).
-  const options = [...(state.options ?? [])].sort((a, b) => NORWEGIAN.compare(a.name, b.name))
-  const guesses = mine.guesses ?? []
-  const guessOf = (n: number) => guesses.find((g) => g.number === n)?.item ?? null
-  const guessName = (n: number) => options.find((o) => o.id === guessOf(n))?.name ?? null
-  const numberGuessed = (item: string) => guesses.find((g) => g.item === item)?.number ?? null
-  // Every drink needs both a score and a guess before the list can be locked.
-  const needsGuess = options.length > 0
-  const unrated = Array.from({ length: total }, (_, i) => i + 1).filter(
-    (n) => scoreOf(n) === null || (needsGuess && guessOf(n) === null),
-  )
-  const missingScores = Array.from({ length: total }, (_, i) => i + 1).filter((n) => scoreOf(n) === null).length
-  const missingGuesses = needsGuess ? total - guesses.length : 0
-  // The drink on screen, or null for the player's list.
-  const [at, setAt] = useState<number | null>(() => (mine.locked ? null : (unrated[0] ?? null)))
-  const [picked, setPicked] = useState<number | null>(() => (at === null ? null : scoreOf(at)))
-  const [moved, setMoved] = useState<string | null>(null)
-
-  const go = (n: number | null) => {
-    setAt(n)
-    setPicked(n === null ? null : scoreOf(n))
-    setMoved(null)
-    window.scrollTo(0, 0)
-  }
-
-  async function guess(n: number, item: string) {
-    const from = item === '' ? null : numberGuessed(item)
-    if (!(await run('guess', { number: n, item: item === '' ? null : item }))) return
-    const name = options.find((o) => o.id === item)?.name ?? ''
-    setMoved(from !== null && from !== n ? fill(t['guess.moved'], { name, number: from }) : null)
-  }
-  // After drink n: the next unrated drink after it, else any unrated one, else the list.
-  const nextAfter = (n: number) => unrated.find((u) => u > n) ?? unrated.find((u) => u !== n) ?? null
-
-  async function save(n: number) {
-    if (picked === null) return
-    if (picked !== scoreOf(n) && !(await run('rate', { number: n, score: picked }))) return
-    const left = unrated.filter((u) => u !== n)
-    go(left.find((u) => u > n) ?? left[0] ?? null)
-  }
-
-  if (at !== null && !mine.locked) {
-    const rated = total - unrated.length
-    return (
-      <main className="shell">
-        <p className="eyebrow">{state.game.title}</p>
-        <h1>{fill(t['taste.drink'], { number: at, total })}</h1>
-        <progress className="meter" max={total} value={rated} aria-label={fill(t['taste.statusRow'], { rated, total })} />
-        <StatusNotices view={view} />
-        {failure && <Notice tone="error">{failure}</Notice>}
-
-        <section className="card rate-card">
-          <h2>{t['taste.question']}</h2>
-          <div className="score-row" role="group" aria-label={t['taste.question']}>
-            {[1, 2, 3, 4, 5].map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={`score${picked === s ? ' chosen' : ''}`}
-                aria-pressed={picked === s}
-                disabled={busy}
-                onClick={() => setPicked(s)}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-          {options.length > 0 && (
-            <div className="field guess-field">
-              <label>
-                {t['guess.label']}
-                <select value={guessOf(at) ?? ''} disabled={busy} onChange={(e) => void guess(at, e.target.value)}>
-                  <option value="">{t['guess.none']}</option>
-                  {options.map((o) => {
-                    const on = numberGuessed(o.id)
-                    return (
-                      <option key={o.id} value={o.id}>
-                        {on !== null && on !== at ? fill(t['guess.elsewhere'], { name: o.name, number: on }) : o.name}
-                      </option>
-                    )
-                  })}
-                </select>
-              </label>
-              {moved && <p className="hint">{moved}</p>}
-            </div>
-          )}
-          {(picked === null || (needsGuess && guessOf(at) === null)) && (
-            <p className="hint">{picked === null && needsGuess && guessOf(at) === null ? t['taste.needBoth'] : picked === null ? t['taste.needScore'] : t['taste.needGuess']}</p>
-          )}
-          <button
-            type="button"
-            className="button"
-            disabled={busy || picked === null || (needsGuess && guessOf(at) === null)}
-            onClick={() => void save(at)}
-          >
-            {unrated.filter((u) => u !== at).length === 0 ? t['taste.saveLast'] : t['taste.saveNext']}
-          </button>
-          <p className="hint">{t['taste.lead']}</p>
-        </section>
-
-        <div className="row-between">
-          {at > 1 ? (
-            <button type="button" className="linkish" disabled={busy} onClick={() => go(at - 1)}>
-              {t['taste.prev']}
-            </button>
-          ) : (
-            <span />
-          )}
-          <button type="button" className="linkish" disabled={busy} onClick={() => go(nextAfter(at))}>
-            {t['taste.skip']}
-          </button>
-        </div>
-        <p className="center">
-          <button type="button" className="linkish" disabled={busy} onClick={() => go(null)}>
-            {t['taste.toList']}
-          </button>
-        </p>
-      </main>
-    )
-  }
-
-  const list = myList(mine.scores, mine.order)
-  const isHost = state.me?.host === true
-  const unlocked = state.players.filter((p) => !p.locked).map((p) => p.nickname)
-
-  return (
-    <main className="shell">
-      <p className="eyebrow">{state.game.title}</p>
-      <h1>{t['taste.all']}</h1>
-      <StatusNotices view={view} />
-      {failure && <Notice tone="error">{failure}</Notice>}
-
-      <section className="card all-card">
-        {!mine.locked && <p className="hint">{t['taste.allHint']}</p>}
-        <ul className="list">
-          {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
-            const score = scoreOf(n)
-            const name = guessName(n)
-            const body = (
-              <>
-                <span className="drink-no">{n}</span>
-                <span className="grow">
-                  <span className={name ? '' : 'muted'}>{name ?? t['taste.noGuess']}</span>
-                </span>
-                <span className={score === null ? 'pill-score empty' : 'pill-score'}>{score ?? '–'}</span>
-              </>
-            )
-            return (
-              <li key={n} className="list-row">
-                {mine.locked ? (
-                  body
-                ) : (
-                  <button type="button" className="row-button" onClick={() => go(n)} aria-label={fill(t['taste.short'], { number: n })}>
-                    {body}
-                  </button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-        {!mine.locked && missingScores > 0 && <p className="warn">{fill(t['taste.missing'], { count: missingScores })}</p>}
-        {!mine.locked && missingGuesses > 0 && <p className="warn">{fill(t['taste.missingGuess'], { count: missingGuesses })}</p>}
-      </section>
-
-      <h2>{t['taste.myList']}</h2>
-      <section className="card">
-        {list.length > 0 && <p className="hint">{t['taste.myListHint']}</p>}
-        <ol className="list">
-          {list.map((s, i) => (
-            <li key={s.number} className="list-row">
-              <span className="grow">
-                <strong>{s.score}</strong> · {fill(t['taste.short'], { number: s.number })}
-                {guessName(s.number) && <span className="muted"> · {guessName(s.number)}</span>}
-              </span>
-              {!mine.locked && (
-                <>
-                  <button type="button" className="linkish" disabled={busy} onClick={() => go(s.number)}>
-                    {t['taste.edit']}
-                  </button>
-                  <button
-                    type="button"
-                    className="button small secondary"
-                    aria-label={fill(t['taste.up'], { number: s.number })}
-                    disabled={busy || moveInList(list, i, -1) === null}
-                    onClick={() => void run('set_order', { order: moveInList(list, i, -1) })}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    className="button small secondary"
-                    aria-label={fill(t['taste.down'], { number: s.number })}
-                    disabled={busy || moveInList(list, i, 1) === null}
-                    onClick={() => void run('set_order', { order: moveInList(list, i, 1) })}
-                  >
-                    ↓
-                  </button>
-                </>
-              )}
-            </li>
-          ))}
-        </ol>
-        {mine.locked ? (
-          <>
-            <Notice>{t['taste.locked']}</Notice>
-            <button type="button" className="button secondary" disabled={busy} onClick={() => void run('lock_list', { locked: false })}>
-              {t['taste.unlock']}
-            </button>
-          </>
-        ) : (
-          <button type="button" className="button" disabled={busy || unrated.length > 0} onClick={() => void run('lock_list', { locked: true })}>
-            {t['taste.lock']}
-          </button>
-        )}
-      </section>
-
-      <h2>{t['taste.status']}</h2>
-      <PlayerRows
-        state={state}
-        extra={(p) => (
-          <span className="hint">
-            {p.locked ? t['taste.statusLocked'] : fill(t['taste.statusRow'], { rated: p.rated, total })}
-          </span>
-        )}
-      />
-
-      {isHost && (
-        <button type="button" className="button wide" disabled={busy} onClick={() => setRevealing(true)}>
-          {t['taste.reveal']}
-        </button>
-      )}
-      <ConfirmDialog
-        open={revealing}
-        title={t['taste.revealTitle']}
-        yes={t['taste.reveal']}
-        onNo={() => setRevealing(false)}
-        onYes={() => {
-          setRevealing(false)
-          void run('reveal')
-        }}
-      >
-        <p>{t['taste.revealBody']}</p>
-        {unlocked.length > 0 && <p className="warn">{fill(t['taste.revealUnlocked'], { names: unlocked.join(', ') })}</p>}
-      </ConfirmDialog>
-    </main>
-  )
-}
-
 export function Results({ view, state }: Props) {
   const reveal = state.reveal
   if (reveal === undefined) return null
@@ -473,7 +217,7 @@ export function Results({ view, state }: Props) {
   const winners = (small ? guessWin.map(String) : (result?.winners ?? [])).map((s) => nameOf(state, Number(s)))
   const inPlay = result?.itemsInPlay ?? []
   const group = inPlay
-    .map((n, i) => ({ n, place: result?.groupPlace[i] ?? 0 }))
+    .map((n, i) => ({ n, place: result?.groupPlace[i] ?? 0, points: result?.points[i] ?? null }))
     .sort((a, b) => a.place - b.place || a.n - b.n)
   const counted = new Set(inCompetition)
   const outside = state.players.filter((p) => result !== null && !counted.has(String(p.seat)))
@@ -494,12 +238,11 @@ export function Results({ view, state }: Props) {
         </p>
         {small && <p className="hint">{t['result.smallDecided']}</p>}
         {result?.decidedBy === 'toppen' && <p className="hint">{t['result.decidedBy.toppen']}</p>}
-        {result?.decidedBy === 'karakterer' && <p className="hint">{t['result.decidedBy.karakterer']}</p>}
       </section>
 
       <h2>{t['result.group']}</h2>
       <ol className="list">
-        {group.map(({ n, place }) => {
+        {group.map(({ n, place, points }) => {
           const b = beer(n)
           // Beers level with each other share an averaged place (1.5); show the
           // place they start at (1.) and mark it as shared.
@@ -512,6 +255,7 @@ export function Results({ view, state }: Props) {
                 {shared && <span className="tag">{t['result.shared']}</span>}
               </span>
               <span className="hint">
+                {points !== null && <>{fill(t['result.points'], { points })} · </>}
                 {fill(t['result.number'], { number: n })} · {b?.letter}
               </span>
             </li>
@@ -547,7 +291,7 @@ export function Results({ view, state }: Props) {
           <thead>
             <tr>
               <th scope="col">{t['result.beer']}</th>
-              {reveal.scores.map((s) => (
+              {reveal.orders.map((s) => (
                 <th key={s.seat} scope="col">
                   {nameOf(state, s.seat)}
                 </th>
@@ -560,9 +304,10 @@ export function Results({ view, state }: Props) {
                 <th scope="row">
                   {b.number}. {b.name}
                 </th>
-                {reveal.scores.map((s) => (
-                  <td key={s.seat}>{s.scores.find((x) => x.number === b.number)?.score ?? '–'}</td>
-                ))}
+                {reveal.orders.map((s) => {
+                  const at = s.order.indexOf(b.number)
+                  return <td key={s.seat}>{at === -1 ? '–' : `${at + 1}.`}</td>
+                })}
               </tr>
             ))}
           </tbody>

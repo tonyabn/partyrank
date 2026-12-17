@@ -55,6 +55,8 @@ export interface Standing {
 export interface ScoreResult {
   itemsInPlay: number[]
   groupPlace: number[]
+  /** Points per drink, aligned with itemsInPlay. */
+  points: number[]
   standings: Standing[]
   winners: string[]
   /** Seats (as strings) counted in the ranking; under three means no ranking. */
@@ -64,7 +66,7 @@ export interface ScoreResult {
 }
 
 export interface GameState {
-  game: { id: string; code: string | null; title: string; mode: string; phase: Phase; rev: number; beers: number }
+  game: { id: string; code: string | null; title: string; mode: string; phase: Phase; rev: number; beers: number; opened: number }
   players: Player[]
   me: { seat: number; host: boolean; role: Role } | null
   /** Host only, before the reveal: the beer names, alphabetical. */
@@ -83,6 +85,8 @@ export interface GameState {
   reveal?: {
     beers: { number: number; name: string; letter: string }[]
     scores: { seat: number; scores: Score[] }[]
+    /** Each player's ranking, best first. */
+    orders: { seat: number; order: number[] }[]
     result: ScoreResult | null
     guesses: { seat: number; correct: number; guesses: { number: number; name: string; correct: boolean }[] }[]
   }
@@ -123,6 +127,7 @@ function parseResult(v: unknown): ScoreResult | null {
   return {
     itemsInPlay: list(o.itemsInPlay ?? [], (x) => need(isInt(x), x as number)),
     groupPlace: list(o.groupPlace ?? [], (x) => need(isNum(x), x as number)),
+    points: list(o.points ?? [], (x) => need(isNum(x), x as number)),
     standings: list(o.standings ?? [], (x) => {
       const s = need(isObj(x), x as Obj)
       return {
@@ -159,6 +164,7 @@ export function parseState(v: unknown): GameState | null {
         phase: need(PHASES.includes(g.phase as string), g.phase as Phase),
         rev: need(isInt(g.rev), g.rev as number),
         beers: need(isInt(g.beers), g.beers as number),
+        opened: g.opened === undefined ? 0 : need(isInt(g.opened), g.opened as number),
       },
       players: list(o.players, (x) => {
         const p = need(isObj(x), x as Obj)
@@ -228,6 +234,10 @@ export function parseState(v: unknown): GameState | null {
         scores: list(r.scores, (x) => {
           const s = need(isObj(x), x as Obj)
           return { seat: need(isInt(s.seat), s.seat as number), scores: list(s.scores, score) }
+        }),
+        orders: list(r.orders ?? [], (x) => {
+          const s = need(isObj(x), x as Obj)
+          return { seat: need(isInt(s.seat), s.seat as number), order: list(s.order, (y) => need(isInt(y), y as number)) }
         }),
         result: parseResult(r.result),
         guesses: list(r.guesses ?? [], (x) => {

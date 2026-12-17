@@ -7,7 +7,8 @@ import { readMyGames } from '../game/myGames.ts'
 import { useGame } from '../game/useGame.ts'
 import { Lobby } from './Lobby.tsx'
 import { Notice, QrCode } from './parts.tsx'
-import { Results, Shuffling, Tasting, Wrapping } from './Play.tsx'
+import { Results, Shuffling, Wrapping } from './Play.tsx'
+import { Tasting } from './Tasting.tsx'
 
 export function GameScreen({ id, invite }: { id: string; invite: boolean }) {
   // Remember the code before a «Gone» answer removes the game from the list.

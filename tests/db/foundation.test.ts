@@ -21,7 +21,7 @@ describe('what a client can do', () => {
     const rows = await t.as('authenticated', PLAYER, (run) =>
       run<{ reply: unknown }>(`select api.cmd('ping') as reply`),
     )
-    expect(rows[0]?.reply).toEqual({ ok: true, result: { schema_version: 4 } })
+    expect(rows[0]?.reply).toEqual({ ok: true, result: { schema_version: 5 } })
   })
 
   it('answers not_found for an unknown command', async () => {

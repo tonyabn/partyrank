@@ -1,24 +1,23 @@
-// A player's own list: rated numbers, highest score first. Equal scores keep
-// the order the player chose; the reveal uses it to break ties.
+// A player's own ranking: poured drink numbers, best first, no shared places.
 
-import type { Score } from './reply.ts'
-
-export function myList(scores: Score[], order: number[]): Score[] {
-  const rank = (n: number) => {
-    const i = order.indexOf(n)
-    return i === -1 ? 1000 + n : i
-  }
-  return [...scores].sort((a, b) => b.score - a.score || rank(a.number) - rank(b.number))
+/** Puts drink n at position index (0 = top), taking it out first if it is already in the ranking. */
+export function placeAt(order: number[], n: number, index: number): number[] {
+  const rest = order.filter((x) => x !== n)
+  const at = Math.max(0, Math.min(index, rest.length))
+  return [...rest.slice(0, at), n, ...rest.slice(at)]
 }
 
-/** Moves one entry up (-1) or down (+1) past a neighbour with the same score. Null if it cannot move. */
-export function moveInList(list: Score[], index: number, step: -1 | 1): number[] | null {
+/** Moves the entry at index up (-1) or down (+1). Null if it cannot move. */
+export function moveInList(order: number[], index: number, step: -1 | 1): number[] | null {
   const other = index + step
-  const a = list[index]
-  const b = list[other]
-  if (a === undefined || b === undefined || a.score !== b.score) return null
-  const numbers = list.map((s) => s.number)
-  numbers[index] = b.number
-  numbers[other] = a.number
-  return numbers
+  if (index < 0 || index >= order.length || other < 0 || other >= order.length) return null
+  const next = [...order]
+  next[index] = order[other]!
+  next[other] = order[index]!
+  return next
+}
+
+/** Poured drinks (1..opened) that are not in the ranking yet, in pouring order. */
+export function waiting(order: number[], opened: number): number[] {
+  return Array.from({ length: opened }, (_, i) => i + 1).filter((n) => !order.includes(n))
 }

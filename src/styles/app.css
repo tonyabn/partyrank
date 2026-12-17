@@ -626,3 +626,114 @@ textarea {
 .guess-player summary.list-row {
   border-bottom: 0;
 }
+
+/* Ranking ---------------------------------------------------------------- */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.rank-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-line);
+  background: inherit;
+}
+
+.rank-row:last-child {
+  border-bottom: 0;
+}
+
+.rank-row.dragging {
+  border-radius: var(--radius);
+  background: var(--color-oat);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+}
+
+.drag-handle {
+  flex: none;
+  width: 2.25rem;
+  min-height: var(--tap-target);
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: -0.15em;
+  cursor: grab;
+  touch-action: none;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.rank-place {
+  flex: none;
+  min-width: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.guess-inline select {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: var(--color-chip);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.rank-arrows {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.drop-marker {
+  height: 0;
+  margin: 0 0 -3px;
+  border-top: 3px solid var(--color-primary);
+  border-radius: 3px;
+  list-style: none;
+}
+
+.waiting-card {
+  background: var(--color-apricot);
+}
+
+.unopened {
+  margin-top: var(--space-3);
+}
+
+.rank-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.pour-card > .button {
+  margin-top: 0;
+}

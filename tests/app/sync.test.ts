@@ -7,7 +7,7 @@ import type { Fetched } from '../../src/core/sync.ts'
 
 function state(rev: number): GameState {
   return {
-    game: { id: 'g', code: '12345678', title: 'T', mode: 'blind', phase: 'lobby', rev, beers: 0 },
+    game: { id: 'g', code: '12345678', title: 'T', mode: 'blind', phase: 'lobby', rev, beers: 0, opened: 0 },
     players: [],
     me: { seat: 1, host: true, role: null },
   }
