@@ -31,9 +31,59 @@ function Waiting({ view, state, note }: Props & { note?: string }) {
       <progress className="meter" max={Math.max(p.total, 1)} value={p.done} />
       <p>{t['wait.rule']}</p>
       {wrapping && state.me?.role === 'shuffler' && <Notice>{t['wait.shufflerNext']}</Notice>}
+      {state.me?.host && wrapping && <HandRole view={view} state={state} role="wrapper" />}
+      {state.me?.host && <HandRole view={view} state={state} role="shuffler" />}
       <StatusNotices view={view} />
       <PlayerRows state={state} />
     </main>
+  )
+}
+
+/** Host only: when the innpakker or stokker must leave, someone else takes over. */
+function HandRole({ view, state, role }: Props & { role: 'wrapper' | 'shuffler' }) {
+  const { run, busy, failure } = useRun(view, state.game.id, { invalid_input: t['hand.refused'] })
+  const [seat, setSeat] = useState<number | null>(null)
+  const [asking, setAsking] = useState(false)
+  const holder = state.players.find((p) => p.role === role)
+  if (holder === undefined) return null
+  const word = t[role === 'wrapper' ? 'role.wrapper' : 'role.shuffler']
+  const others = state.players.filter((p) => p.role === null)
+  const pick = seat !== null && others.some((p) => p.seat === seat) ? seat : null
+  const words = { name: holder.nickname, old: holder.nickname, new: pick === null ? '' : nameOf(state, pick), role: word }
+  return (
+    <details className="card">
+      <summary>{fill(t['hand.summary'], words)}</summary>
+      <p className="hint">{fill(t['hand.lead'], words)}</p>
+      <div className="field">
+        <label>
+          {fill(t['hand.pick'], words)}
+          <select value={pick ?? ''} disabled={busy} onChange={(e) => setSeat(e.target.value === '' ? null : Number(e.target.value))}>
+            <option value="">{t['setup.choose']}</option>
+            {others.map((p) => (
+              <option key={p.seat} value={p.seat}>
+                {p.nickname}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {failure && <p className="warn">{failure}</p>}
+      <button type="button" className="button secondary" disabled={busy || pick === null} onClick={() => setAsking(true)}>
+        {t['hand.button']}
+      </button>
+      <ConfirmDialog
+        open={asking}
+        title={fill(t['hand.title'], words)}
+        yes={t['hand.yes']}
+        onNo={() => setAsking(false)}
+        onYes={async () => {
+          setAsking(false)
+          if (pick !== null && (await run('hand_role', { role, seat: pick }))) setSeat(null)
+        }}
+      >
+        <p>{fill(t['hand.body'], words)}</p>
+      </ConfirmDialog>
+    </details>
   )
 }
 

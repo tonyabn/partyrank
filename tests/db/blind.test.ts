@@ -208,6 +208,63 @@ describe('shuffling', () => {
   })
 })
 
+describe('handing a role over', () => {
+  async function started() {
+    const p = await party()
+    ok(await p.run('Kari', 'set_beers', { names: BEERS }))
+    ok(await p.run('Kari', 'set_roles', { wrapper: 2, shuffler: 3 }))
+    ok(await p.run('Kari', 'start_game'))
+    return p
+  }
+
+  it('lets the host give the innpakker role to Nina mid-wrapping; she carries on where Ola stopped', async () => {
+    const p = await started()
+    ok(await p.run('Ola', 'wrap', { step: 'done' }))
+    refused(await p.run('Ola', 'hand_role', { role: 'wrapper', seat: 4 }), 'forbidden')
+    ok(await p.run('Kari', 'hand_role', { role: 'wrapper', seat: 4 }))
+    expect(await p.state('Ola')).not.toHaveProperty('wrap')
+    refused(await p.run('Ola', 'wrap', { step: 'done' }), 'forbidden')
+    const nina = (await p.state('Nina')).wrap
+    expect(nina.current.letter).toBe('B')
+    expect(nina.wrapped.map((w: any) => w.letter)).toEqual(['A'])
+    expect((await p.state('Kari')).players.map((x: any) => x.role)).toEqual([null, null, 'shuffler', 'wrapper'])
+  })
+
+  it('never makes the stokker the innpakker, nor anyone who has wrapped the stokker', async () => {
+    const p = await started()
+    refused(await p.run('Kari', 'hand_role', { role: 'wrapper', seat: 3 }), 'invalid_input')
+    ok(await p.run('Kari', 'hand_role', { role: 'wrapper', seat: 4 }))
+    refused(await p.run('Kari', 'hand_role', { role: 'shuffler', seat: 2 }), 'invalid_input')
+    refused(await p.run('Kari', 'hand_role', { role: 'shuffler', seat: 4 }), 'invalid_input')
+    ok(await p.run('Kari', 'hand_role', { role: 'shuffler', seat: 1 }))
+    expect((await p.state('Kari')).players.map((x: any) => x.role)).toEqual(['shuffler', null, null, 'wrapper'])
+  })
+
+  it('moves the stokker role during shuffling, but the innpakker role only while wrapping', async () => {
+    const p = await started()
+    for (let i = 0; i < 4; i++) ok(await p.run('Ola', 'wrap', { step: 'done' }))
+    ok(await p.run('Ola', 'wrap_lock'))
+    refused(await p.run('Kari', 'hand_role', { role: 'wrapper', seat: 4 }), 'wrong_phase')
+    ok(await p.run('Per', 'shuffle', { step: 'start' }))
+    ok(await p.run('Per', 'shuffle', { step: 'done' }))
+    ok(await p.run('Kari', 'hand_role', { role: 'shuffler', seat: 4 }))
+    expect(await p.state('Per')).not.toHaveProperty('shuffle')
+    const nina = (await p.state('Nina')).shuffle
+    expect(nina.current.number).toBe(2)
+    expect(JSON.stringify(nina)).not.toMatch(/Juleøl/)
+  })
+
+  it('refuses unknown roles and seats, and any handover once tasting has started', async () => {
+    const p = await started()
+    refused(await p.run('Kari', 'hand_role', { role: 'host', seat: 4 }), 'invalid_input')
+    refused(await p.run('Kari', 'hand_role', { role: 'wrapper', seat: 9 }), 'invalid_input')
+    ok(await p.run('Kari', 'hand_role', { role: 'wrapper', seat: 2 }))
+    const q = await party()
+    await throughShuffle(q)
+    refused(await q.run('Kari', 'hand_role', { role: 'shuffler', seat: 4 }), 'wrong_phase')
+  })
+})
+
 /** The host pours every drink. */
 async function pourAll(p: Awaited<ReturnType<typeof party>>) {
   for (let n = 1; n <= BEERS.length; n++) ok(await p.run('Kari', 'open_next'))
