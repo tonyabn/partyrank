@@ -1,18 +1,17 @@
-// Permanent accounts on top of the anonymous ones. Creating an account turns the
-// anonymous account this phone already plays with into a permanent one, so
-// every seat it holds is kept. Signing in on another phone gets the same seats.
+// Accounts. Every player signs in with e-mail and password before creating or
+// joining a game. Registering turns the phone's anonymous session (needed to
+// ask whether an address is known) into the permanent account.
 
 import { useEffect, useState } from 'react'
-import { usernameEmail } from '../core/account.ts'
-import { forgetAllMyGames } from '../game/myGames.ts'
+import { forgetAllMyGames, parseServerGames, replaceMyGames } from '../game/myGames.ts'
 import { supabase } from './client.ts'
-import { ensureSession } from './cmd.ts'
+import { cmd, ensureSession } from './cmd.ts'
 import { probeBackend } from './probe.ts'
 
-/** What this phone is signed in as: no session yet, an anonymous account, or a username. */
-export type Account = { kind: 'none' } | { kind: 'anonymous' } | { kind: 'user'; username: string }
+/** What this phone is signed in as. Only 'user' may play. */
+export type Account = { kind: 'none' } | { kind: 'anonymous' } | { kind: 'user'; email: string }
 
-export type AccountProblem = 'taken' | 'wrong' | 'weak' | 'limited' | 'offline' | 'paused' | 'internal'
+export type AccountProblem = 'wrong' | 'taken' | 'weak' | 'limited' | 'offline' | 'paused' | 'internal'
 
 async function transport(): Promise<AccountProblem> {
   const p = await probeBackend()
@@ -23,9 +22,8 @@ export async function readAccount(): Promise<Account> {
   const { data } = await supabase.auth.getSession()
   const user = data.session?.user
   if (!user) return { kind: 'none' }
-  const name: unknown = user.user_metadata?.username
-  if (user.is_anonymous || typeof name !== 'string') return { kind: 'anonymous' }
-  return { kind: 'user', username: name }
+  if (user.is_anonymous || !user.email) return { kind: 'anonymous' }
+  return { kind: 'user', email: user.email }
 }
 
 /** The account this phone is signed in as, kept current. Null while it loads. */
@@ -44,46 +42,59 @@ export function useAccount(): Account | null {
   return account
 }
 
-function problemOf(error: { status?: number; code?: string } | null): AccountProblem {
-  if (error === null) return 'internal'
-  if (error.code === 'email_exists' || error.code === 'user_already_exists') return 'taken'
+function problemOf(error: { status?: number; code?: string }): AccountProblem {
   if (error.code === 'invalid_credentials') return 'wrong'
+  if (error.code === 'email_exists' || error.code === 'user_already_exists') return 'taken'
   if (error.code === 'weak_password') return 'weak'
   if (error.status === 429) return 'limited'
   return 'internal'
 }
 
-/** Turns this phone's account into a permanent one with a username and password. */
-export async function createAccount(username: string, password: string): Promise<AccountProblem | null> {
+function isTransport(error: { status?: number }): boolean {
+  return error.status === undefined || error.status === 0 || error.status >= 500
+}
+
+/** Whether a clean address already has an account. */
+export async function emailStatus(email: string): Promise<'exists' | 'new' | AccountProblem> {
+  const reply = await cmd('email_status', { email })
+  if (!reply.ok) {
+    if (reply.code === 'rate_limited' || reply.code === 'signin_limited') return 'limited'
+    if (reply.code === 'offline' || reply.code === 'paused') return reply.code
+    return 'internal'
+  }
+  const exists = (reply.result as { exists?: unknown } | null)?.exists
+  return exists === true ? 'exists' : exists === false ? 'new' : 'internal'
+}
+
+/** Registers: turns this phone's session into an account with the address and password. */
+export async function register(email: string, password: string): Promise<AccountProblem | null> {
   try {
     const session = await ensureSession()
     if (session === 'signin_limited') return 'limited'
     if (session === 'offline' || session === 'paused') return session
     if (session !== null) return 'internal'
-    const email = usernameEmail(username)
-    const { data, error } = await supabase.auth.updateUser({ email, password, data: { username } })
-    if (error !== null) {
-      if (error.status === undefined || error.status === 0 || error.status >= 500) return transport()
-      return problemOf(error)
-    }
-    // If the project asked for the address to be confirmed, the account is not usable.
+    const { data, error } = await supabase.auth.updateUser({ email, password })
+    if (error !== null) return isTransport(error) ? transport() : problemOf(error)
+    // If the project asked for the address to be confirmed, the account is not usable yet.
     if (data.user?.email !== email) return 'internal'
+    // A fresh token carries is_anonymous = false, which the database checks.
     await supabase.auth.refreshSession()
+    forgetAllMyGames()
     return null
   } catch {
     return transport()
   }
 }
 
-/** Signs in with a username and password. The phone's earlier account is left behind. */
-export async function signIn(username: string, password: string): Promise<AccountProblem | null> {
+export async function signIn(email: string, password: string): Promise<AccountProblem | null> {
   try {
-    const { error } = await supabase.auth.signInWithPassword({ email: usernameEmail(username), password })
-    if (error !== null) {
-      if (error.status === undefined || error.status === 0 || error.status >= 500) return transport()
-      return problemOf(error)
-    }
-    forgetAllMyGames()
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error !== null) return isTransport(error) ? transport() : problemOf(error)
+    // This phone's list belonged to whoever was here before; take the account's own.
+    const reply = await cmd('my_games')
+    const games = reply.ok ? parseServerGames(reply.result) : null
+    if (games !== null) replaceMyGames(games)
+    else forgetAllMyGames()
     return null
   } catch {
     return transport()

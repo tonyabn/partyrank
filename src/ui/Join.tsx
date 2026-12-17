@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { cmd } from '../backend/cmd.ts'
 import { cleanText, formatCode, parseCode } from '../core/names.ts'
@@ -6,10 +6,19 @@ import { stateOf } from '../core/reply.ts'
 import { href } from '../core/route.ts'
 import { errorText, fill, t } from '../core/texts.ts'
 import type { ErrorContext } from '../core/texts.ts'
-import { readMyGames, saveMyGame } from '../game/myGames.ts'
+import { parseServerGames, readMyGames, saveMyGame } from '../game/myGames.ts'
+import { RequireAccount } from './Account.tsx'
 import { Field, Notice } from './parts.tsx'
 
 export function Join({ initialCode }: { initialCode: string }) {
+  return (
+    <RequireAccount heading={t['account.joinHeading']} lead={t['account.joinLead']} back={href({ name: 'home' })}>
+      <JoinForm initialCode={initialCode} />
+    </RequireAccount>
+  )
+}
+
+function JoinForm({ initialCode }: { initialCode: string }) {
   const [code, setCode] = useState(formatCode(initialCode))
   const [nickname, setNickname] = useState('')
   const [touched, setTouched] = useState(false)
@@ -18,7 +27,19 @@ export function Join({ initialCode }: { initialCode: string }) {
 
   const parsed = parseCode(code)
   const cleanNick = cleanText(nickname, 20)
-  const already = parsed === null ? undefined : readMyGames().find((g) => g.code === parsed)
+  // The account's own games, from the server, so «already in» also works right after signing in.
+  const [mine, setMine] = useState<{ id: string; title: string; code: string | null }[] | null>(null)
+  useEffect(() => {
+    let alive = true
+    void cmd('my_games').then((reply) => {
+      const list = reply.ok ? parseServerGames(reply.result) : null
+      if (alive && list !== null) setMine(list)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+  const already = parsed === null ? undefined : (mine ?? readMyGames()).find((g) => g.code === parsed)
 
   const codeError =
     failure?.field === 'code' ? failure.text : touched && parsed === null ? errorText('invalid_input', 'code') : null

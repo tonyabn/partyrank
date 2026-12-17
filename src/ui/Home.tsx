@@ -46,7 +46,7 @@ export function Home() {
         <p className="account-line">
           {account.kind === 'user' ? (
             <>
-              {fill(t['home.signedIn'], { name: account.username })}{' '}
+              {fill(t['home.signedIn'], { email: account.email })}{' '}
               <a href={href({ name: 'account', back: null })}>{t['home.accountLink']}</a>
             </>
           ) : (

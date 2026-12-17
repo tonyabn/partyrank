@@ -4,7 +4,7 @@
 // Run with: npm run test:remote
 
 import { beforeAll, describe, expect, it } from 'vitest'
-import { cmd, configured, field, projectUrl, publishableKey, session } from './client.ts'
+import { cmd, configured, field, projectUrl, publishableKey, session, signInAnonymously } from './client.ts'
 import type { SessionName } from './client.ts'
 
 const NOT_FOUND = { ok: false, code: 'not_found' }
@@ -30,6 +30,13 @@ describe.runIf(configured)('the lobby on TEST', () => {
       if (!signed.ok) throw new Error(`sign-in for ${name} failed: HTTP ${signed.status} ${signed.code}`)
       tokens[name] = signed.token
     }
+  })
+
+  it('an anonymous account may not create or join a game', async () => {
+    const anon = await signInAnonymously()
+    if (!anon.ok) throw new Error(`anonymous sign-in failed: HTTP ${anon.status} ${anon.code}`)
+    expect(await cmd(anon.token, 'create_game', { title: 'Anonym', nickname: 'Ano' })).toEqual({ ok: false, code: 'forbidden' })
+    expect(await cmd(anon.token, 'join_game', { code: '12345678', nickname: 'Ano' })).toEqual({ ok: false, code: 'forbidden' })
   })
 
   it('a host creates a game and gets an eight-digit code', async () => {

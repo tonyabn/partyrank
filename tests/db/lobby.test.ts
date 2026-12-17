@@ -223,6 +223,50 @@ describe('get_state', () => {
   })
 })
 
+describe('accounts', () => {
+  async function anonymousCmd(uid: string, name: string, args: unknown = {}): Promise<Reply> {
+    const rows = await t.as(
+      'authenticated',
+      uid,
+      (run) => run<{ reply: Reply }>(`select api.cmd($1, $2::jsonb) as reply`, [name, JSON.stringify(args)]),
+      { anonymous: true },
+    )
+    return rows[0]!.reply
+  }
+
+  it('refuses an anonymous account to create or join a game, and stores nothing', async () => {
+    const g = await newGame()
+    const anon = randomUUID()
+    refused(await anonymousCmd(anon, 'create_game', { title: 'Anonym', nickname: 'Ano' }), 'forbidden')
+    refused(await anonymousCmd(anon, 'join_game', { code: g.code, nickname: 'Ano' }), 'forbidden')
+    const [count] = await t.owner<{ n: number }>(`select count(*)::int as n from app.players where user_id = $1`, [anon])
+    expect(count!.n).toBe(0)
+  })
+
+  it('tells whether an address has a permanent account, whatever its case, and nothing else', async () => {
+    const kari = randomUUID()
+    await t.owner(`insert into auth.users (id, email) values ($1, 'Kari@Example.no')`, [kari])
+    await t.owner(`insert into auth.users (id, email, is_anonymous) values ($1, 'anon@example.no', true)`, [randomUUID()])
+    await t.owner(`insert into auth.users (id, email, deleted_at) values ($1, 'gone@example.no', now())`, [randomUUID()])
+    const asker = randomUUID()
+    expect(ok(await anonymousCmd(asker, 'email_status', { email: '  kari@example.NO ' }))).toEqual({ exists: true })
+    for (const email of ['anon@example.no', 'gone@example.no', 'ukjent@example.no']) {
+      expect(ok(await anonymousCmd(asker, 'email_status', { email }))).toEqual({ exists: false })
+    }
+    for (const email of ['', 'kari', 'kari@example', 'ka ri@example.no', `${'x'.repeat(250)}@e.no`, 7]) {
+      refused(await anonymousCmd(asker, 'email_status', { email }), 'invalid_input')
+    }
+    expect(JSON.stringify(await anonymousCmd(asker, 'email_status', { email: 'kari@example.no' }))).not.toContain(kari)
+  })
+
+  it('answers rate_limited from the 21st address check in ten minutes', async () => {
+    const asker = randomUUID()
+    for (let i = 0; i < 20; i++) ok(await anonymousCmd(asker, 'email_status', { email: `p${i}@example.no` }))
+    refused(await anonymousCmd(asker, 'email_status', { email: 'p21@example.no' }), 'rate_limited')
+    ok(await anonymousCmd(randomUUID(), 'email_status', { email: 'p21@example.no' }))
+  })
+})
+
 describe('my_games', () => {
   it("lists only the caller's own games, newest first, with exactly id, title, phase and code", async () => {
     const a = await newGame('Første')

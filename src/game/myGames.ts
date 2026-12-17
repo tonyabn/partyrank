@@ -75,3 +75,9 @@ export function parseServerGames(result: unknown): { id: string; title: string; 
   }
   return out
 }
+
+/** Replaces this phone's list with the account's own games from the server. */
+export function replaceMyGames(games: { id: string; title: string; code: string | null }[]) {
+  const now = Date.now()
+  write(games.map((g, i) => ({ id: g.id, title: g.title, code: g.code, savedAt: now - i })))
+}

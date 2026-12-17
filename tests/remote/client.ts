@@ -5,6 +5,7 @@
 // It does not use supabase-js on purpose: these tests check what the platform
 // answers, not what the client library makes of it.
 
+import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
@@ -125,12 +126,13 @@ export async function signInAnonymously(): Promise<SignIn> {
 
 // --- Named sessions -----------------------------------------------------------
 //
-// The lobby tests need several players. Each name keeps its own account between
-// runs: its refresh token is cached, and a new anonymous sign-in happens only
-// when the refresh fails. That keeps the sign-in count and the games per
-// account low.
+// The lobby tests need several players, and playing needs a permanent account.
+// Each name keeps its own account between runs: its refresh token is cached,
+// and a new account (a made-up address that never receives mail, and a random
+// password) is registered only when the refresh fails. That keeps the sign-up
+// count and the games per account low.
 
-const sessionsFile = resolve(process.cwd(), 'node_modules/.cache/rankingspill/remote-sessions.json')
+const sessionsFile = resolve(process.cwd(), 'node_modules/.cache/rankingspill/remote-accounts.json')
 
 interface StoredSession {
   url: string
@@ -181,7 +183,9 @@ export async function session(name: SessionName): Promise<SignIn> {
     )
     if (refreshed.ok) return refreshed
   }
-  return storeSession(name, await call('/auth/v1/signup', { body: { data: {} } }))
+  const email = `fjerntest-${name}-${randomBytes(6).toString('hex')}@brukere.partyrank.tonynorgaard.no`
+  const password = randomBytes(18).toString('base64url')
+  return storeSession(name, await call('/auth/v1/signup', { body: { email, password } }))
 }
 
 /** Runs a command the way the web app does and returns the parsed reply body. */

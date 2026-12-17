@@ -15,6 +15,8 @@ export type Run = <Row = Record<string, unknown>>(sql: string, params?: unknown[
 export interface AsOptions {
   /** Start the transaction read only, as the Data API does for a GET request. */
   readOnly?: boolean
+  /** Mark the token as an anonymous account (is_anonymous), as Supabase does. */
+  anonymous?: boolean
 }
 
 export interface TestDb {
@@ -49,7 +51,7 @@ export async function startDb(): Promise<TestDb> {
   return {
     owner: run,
     async as(role, uid, fn, options = {}) {
-      const claims = uid === null ? '' : JSON.stringify({ sub: uid, role })
+      const claims = uid === null ? '' : JSON.stringify({ sub: uid, role, ...(options.anonymous ? { is_anonymous: true } : {}) })
       await db.exec(options.readOnly ? 'begin read only' : 'begin')
       try {
         await db.query(`select set_config('request.jwt.claims', $1, true)`, [claims])

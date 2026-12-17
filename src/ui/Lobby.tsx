@@ -3,7 +3,6 @@ import type { GameState, Player, Role } from '../core/reply.ts'
 import { href } from '../core/route.ts'
 import { errorText, fill, t } from '../core/texts.ts'
 import type { GameView } from '../game/useGame.ts'
-import { AccountNudge } from './Account.tsx'
 import { ConfirmDialog, Notice } from './parts.tsx'
 import { useRun } from './useRun.ts'
 
@@ -53,7 +52,6 @@ export function Lobby({ view, state }: { view: GameView; state: GameState }) {
       {state.me?.role && <Notice>{fill(t['lobby.youAre'], { role: roleText(state.me.role) })}</Notice>}
       <StatusNotices view={view} />
       {failure && <Notice tone="error">{failure}</Notice>}
-      <AccountNudge gameId={state.game.id} />
 
       <h2>{fill(t['lobby.players'], { count: state.players.length })}</h2>
       <PlayerRows

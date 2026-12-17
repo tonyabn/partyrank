@@ -26,6 +26,14 @@ as $$
   )::uuid
 $$;
 
+-- auth.users: the accounts. Only the columns our SQL reads.
+create table auth.users (
+  id           uuid primary key,
+  email        text,
+  is_anonymous boolean not null default false,
+  deleted_at   timestamptz
+);
+
 -- realtime.send(): on Supabase this broadcasts to subscribed clients. Here it
 -- records the message, so tests can assert exactly what would have been sent.
 create schema realtime;

@@ -6,9 +6,18 @@ import { stateOf } from '../core/reply.ts'
 import { href } from '../core/route.ts'
 import { errorText, t } from '../core/texts.ts'
 import { saveMyGame } from '../game/myGames.ts'
+import { RequireAccount } from './Account.tsx'
 import { Field, Notice } from './parts.tsx'
 
 export function Create() {
+  return (
+    <RequireAccount heading={t['account.createGameHeading']} lead={t['account.createGameLead']} back={href({ name: 'home' })}>
+      <CreateForm />
+    </RequireAccount>
+  )
+}
+
+function CreateForm() {
   const [title, setTitle] = useState<string>(t['create.titleDefault'])
   const [nickname, setNickname] = useState('')
   const [touched, setTouched] = useState(false)
