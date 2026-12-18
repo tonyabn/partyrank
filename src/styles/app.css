@@ -750,3 +750,7 @@ textarea {
   border-radius: var(--radius);
   background: var(--color-oat);
 }
+
+.likeness {
+  display: block;
+}

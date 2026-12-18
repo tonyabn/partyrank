@@ -49,6 +49,8 @@ export interface Standing {
   player: string
   place: number
   bompoeng: number
+  /** Percentage like the group's list; missing in games revealed before it existed. */
+  likhet: number | null
 }
 
 /** The parts of app.score's result the results page uses. */
@@ -134,6 +136,7 @@ function parseResult(v: unknown): ScoreResult | null {
         player: need(isStr(s.player), s.player as string),
         place: need(isNum(s.place), s.place as number),
         bompoeng: need(isNum(s.bompoeng), s.bompoeng as number),
+        likhet: isNum(s.likhet) ? s.likhet : null,
       }
     }),
     winners: list(o.winners ?? [], (x) => need(isStr(x), x as string)),

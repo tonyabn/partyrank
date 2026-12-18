@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { parseState } from '../../src/core/reply.ts'
 import { startDb, type TestDb } from './harness.ts'
+import vectors from './listomania-vectors.json' with { type: 'json' }
 
 // Blind mode end to end, called the way phones call it: beers, roles,
 // wrapping, shuffling, rating and the reveal. Above all: before the reveal
@@ -356,15 +357,16 @@ describe('the reveal', () => {
     expect(r.points).toEqual([12, 11, 10, 7])
     expect(r.groupPlace).toEqual([1, 2, 3, 4])
     expect(r.bompoeng).toEqual({ '1': 0, '2': 2, '3': 2, '4': 8 })
-    // Ola and Per both miss by 2; Ola is right about the group's first drink.
+    // Ola and Per both miss by two places, but Per misses at the top, which costs more.
+    expect(r.likhet).toEqual({ '1': 100, '2': 86.4, '3': 71.5, '4': 36.4 })
     expect(r.standings).toEqual([
-      { player: '1', place: 1, bompoeng: 0 },
-      { player: '2', place: 2, bompoeng: 2 },
-      { player: '3', place: 3, bompoeng: 2 },
-      { player: '4', place: 4, bompoeng: 8 },
+      { player: '1', place: 1, bompoeng: 0, likhet: 100 },
+      { player: '2', place: 2, bompoeng: 2, likhet: 86.4 },
+      { player: '3', place: 3, bompoeng: 2, likhet: 71.5 },
+      { player: '4', place: 4, bompoeng: 8, likhet: 36.4 },
     ])
     expect(r.winners).toEqual(['1'])
-    expect(r.decidedBy).toBe('bom')
+    expect(r.decidedBy).toBe('likhet')
     refused(await p.run('Nina', 'set_order', { order: [1, 2, 3, 4] }), 'wrong_phase')
     expect(ok(await p.run('Kari', 'reveal')).state).toStrictEqual(s)
   })
@@ -394,6 +396,44 @@ describe('the reveal', () => {
     expect(r.points).toEqual([7, 7, 4, 2])
     expect(r.standings).toBeNull()
     expect(r.winners).toEqual([])
+  })
+})
+
+describe('likeness (the listomania rule)', () => {
+  const likeness = async (order: number[], low: number[], high: number[]) => {
+    const rows = await t.owner<{ v: number }>(
+      `select round((100 * (1 - avg(app.likeness_cost(p.place::integer, l.low, h.high, cardinality($1::int[])))))::numeric, 2)::float8 as v
+         from unnest($1::int[]) with ordinality as p(item, place)
+         join unnest($2::int[]) with ordinality as l(low, item) on l.item = p.item
+         join unnest($3::int[]) with ordinality as h(high, item) on h.item = p.item`,
+      [order, low, high],
+    )
+    return rows[0]!.v
+  }
+  const single = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
+
+  it('gives exactly the owner\'s results for twelve drinks', async () => {
+    const at = new Map(vectors.canon.map((name, i) => [name, i + 1]))
+    for (const list of vectors.lists) {
+      const order = list.order.map((name) => at.get(name)!)
+      expect(await likeness(order, single(12), single(12)), list.id).toBe(list.expected)
+    }
+  })
+
+  it('stretches the curve for other counts: the ends of the list still cost the most', async () => {
+    expect(await likeness([1, 2, 3, 4, 5, 6], single(6), single(6))).toBe(100)
+    // Swapping the first and the last drink costs two full misses, whatever the count.
+    expect(await likeness([6, 2, 3, 4, 5, 1], single(6), single(6))).toBe(66.67)
+    const topSwap = await likeness([2, 1, 3, 4, 5, 6, 7, 8], single(8), single(8))
+    const middleSwap = await likeness([1, 2, 3, 5, 4, 6, 7, 8], single(8), single(8))
+    expect(topSwap).toBeLessThan(middleSwap)
+    expect(await likeness([3, 2, 1], single(3), single(3))).toBe(33.33)
+  })
+
+  it('counts a drink that shares a group place as a hit anywhere in the places it shares', async () => {
+    // Drinks 1 and 2 share places 1-2; drinks 3 and 4 share places 3-4.
+    expect(await likeness([2, 1, 4, 3], [1, 1, 3, 3], [2, 2, 4, 4])).toBe(100)
+    expect(await likeness([3, 2, 1, 4], [1, 1, 3, 3], [2, 2, 4, 4])).toBeLessThan(100)
   })
 })
 

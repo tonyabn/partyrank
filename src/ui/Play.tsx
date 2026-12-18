@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { describeLikeness } from '../core/likeness.ts'
 import type { GameState } from '../core/reply.ts'
 import { fill, t } from '../core/texts.ts'
 import type { GameView } from '../game/useGame.ts'
@@ -271,6 +272,7 @@ export function Results({ view, state }: Props) {
     .sort((a, b) => a.place - b.place || a.n - b.n)
   const counted = new Set(inCompetition)
   const outside = state.players.filter((p) => result !== null && !counted.has(String(p.seat)))
+  const likhet = (result?.standings ?? []).some((s) => s.likhet !== null)
 
   return (
     <main className="shell">
@@ -321,14 +323,18 @@ export function Results({ view, state }: Props) {
           <li key={s.player} className="list-row">
             <span className="grow">
               {s.place}. {nameOf(state, Number(s.player))}
+              {s.likhet !== null && <LikenessNote state={state} seat={Number(s.player)} />}
             </span>
-            <span className="hint">{fill(t['result.bom'], { count: s.bompoeng })}</span>
+            <span className="hint">
+              {s.likhet === null ? fill(t['result.bom'], { count: s.bompoeng }) : fill(t['result.likhet'], { percent: percent(s.likhet) })}
+            </span>
           </li>
           ))}
         </ol>
       )}
-      {!small && new Set((result?.standings ?? []).map((s) => s.bompoeng)).size < (result?.standings ?? []).length && (
-        <p className="hint">{t['result.tieRule']}</p>
+      {!small && likhet && <p className="hint">{t['result.likhetHow']}</p>}
+      {!small && new Set((result?.standings ?? []).map((s) => (likhet ? s.likhet : s.bompoeng))).size < (result?.standings ?? []).length && (
+        <p className="hint">{t[likhet ? 'result.tieRuleLikhet' : 'result.tieRule']}</p>
       )}
       {outside.length > 0 && (
         <p className="hint">
@@ -371,6 +377,27 @@ export function Results({ view, state }: Props) {
 }
 
 /** Seats with the most right guesses, or none when nobody guessed right. */
+const percent = (n: number) => n.toLocaleString('nb-NO', { maximumFractionDigits: 1 })
+
+/** One line under a player in the standings: how their list differs from the group's. */
+function LikenessNote({ state, seat }: { state: GameState; seat: number }) {
+  const reveal = state.reveal
+  const result = reveal?.result
+  const order = reveal?.orders.find((o) => o.seat === seat)?.order
+  if (!reveal || !result || !order) return null
+  const places = new Map(result.itemsInPlay.map((n, i) => [n, result.groupPlace[i] ?? 0]))
+  const l = describeLikeness(order, places)
+  const name = (n: number) => reveal.beers.find((b) => b.number === n)?.name ?? ''
+  const parts = l.moves.map((m) => fill(t['likeness.move'], { name: name(m.item), group: m.group, mine: m.mine }))
+  if (l.more > 0) parts.push(fill(t['likeness.more'], { count: l.more }))
+  return (
+    <span className="hint likeness">
+      {t[`likeness.${l.kind}`]}
+      {parts.length > 0 && <> – {parts.join(', ')}</>}
+    </span>
+  )
+}
+
 function guessWinners(state: GameState): number[] {
   const rows = state.reveal?.guesses ?? []
   const best = Math.max(0, ...rows.map((r) => r.correct))

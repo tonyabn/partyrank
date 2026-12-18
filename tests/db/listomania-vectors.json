@@ -1,0 +1,127 @@
+{
+  "source": "The owner's listomania tool (canon.json and test.json); expected is that tool's formula worked out to two decimals by a line-for-line JavaScript port (Go was not installed).",
+  "canon": [
+    "Hansa",
+    "Ringnes",
+    "Aass",
+    "Mack",
+    "Tuborg",
+    "Frydenlund",
+    "Schous",
+    "Grans",
+    "Sagene",
+    "Dahls",
+    "Arendals",
+    "Nordlands"
+  ],
+  "lists": [
+    {
+      "id": "Canon",
+      "order": [
+        "Hansa",
+        "Ringnes",
+        "Aass",
+        "Mack",
+        "Tuborg",
+        "Frydenlund",
+        "Schous",
+        "Grans",
+        "Sagene",
+        "Dahls",
+        "Arendals",
+        "Nordlands"
+      ],
+      "expected": 100
+    },
+    {
+      "id": "Reverse 1 and 12",
+      "order": [
+        "Nordlands",
+        "Ringnes",
+        "Aass",
+        "Mack",
+        "Tuborg",
+        "Frydenlund",
+        "Schous",
+        "Grans",
+        "Sagene",
+        "Dahls",
+        "Arendals",
+        "Hansa"
+      ],
+      "expected": 83.33
+    },
+    {
+      "id": "Reverse 11 and 12",
+      "order": [
+        "Hansa",
+        "Ringnes",
+        "Aass",
+        "Mack",
+        "Tuborg",
+        "Frydenlund",
+        "Schous",
+        "Grans",
+        "Sagene",
+        "Dahls",
+        "Nordlands",
+        "Arendals"
+      ],
+      "expected": 96.56
+    },
+    {
+      "id": "0 correct winner",
+      "order": [
+        "Aass",
+        "Hansa",
+        "Ringnes",
+        "Tuborg",
+        "Mack",
+        "Schous",
+        "Frydenlund",
+        "Sagene",
+        "Grans",
+        "Arendals",
+        "Nordlands",
+        "Dahls"
+      ],
+      "expected": 85.74
+    },
+    {
+      "id": "Some right, mistakes off by one sector",
+      "order": [
+        "Hansa",
+        "Grans",
+        "Sagene",
+        "Dahls",
+        "Arendals",
+        "Frydenlund",
+        "Schous",
+        "Ringnes",
+        "Aass",
+        "Mack",
+        "Tuborg",
+        "Nordlands"
+      ],
+      "expected": 63.07
+    },
+    {
+      "id": "Gravity Reversed at Closing Time",
+      "order": [
+        "Nordlands",
+        "Arendals",
+        "Dahls",
+        "Sagene",
+        "Grans",
+        "Schous",
+        "Frydenlund",
+        "Tuborg",
+        "Mack",
+        "Aass",
+        "Ringnes",
+        "Hansa"
+      ],
+      "expected": 47.56
+    }
+  ]
+}
