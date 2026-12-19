@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { describeLikeness } from '../core/likeness.ts'
 import { FunFacts } from './FunFacts.tsx'
-import type { GameState } from '../core/reply.ts'
+import { Bar, DotStrip } from './Graphs.tsx'
+import type { Dot } from './Graphs.tsx'
+import { differences } from '../core/stats.ts'
+import type { GameState, Standing as StandingData } from '../core/reply.ts'
 import { fill, t } from '../core/texts.ts'
 import type { GameView } from '../game/useGame.ts'
 import { PlayerRows, StatusNotices } from './Lobby.tsx'
@@ -274,6 +277,9 @@ export function Results({ view, state }: Props) {
   const counted = new Set(inCompetition)
   const outside = state.players.filter((p) => result !== null && !counted.has(String(p.seat)))
   const likhet = (result?.standings ?? []).some((s) => s.likhet !== null)
+  const mySeat = state.me?.seat
+  const myOrder = reveal.orders.find((o) => o.seat === mySeat)?.order
+  const maxPoints = Math.max(1, ...group.map((g) => g.points ?? 0))
 
   return (
     <main className="shell">
@@ -287,8 +293,17 @@ export function Results({ view, state }: Props) {
             ? small
               ? t['result.smallNoWinner']
               : t['result.noWinner']
-            : fill(winners.length === 1 ? t['result.winner'] : t['result.winners'], { names: winners.join(' og ') })}
+            : fill(winners.length === 1 ? t['result.winner'] : t['result.winners'], { names: listJoin(winners) })}
         </p>
+        {!small && guessWin.length > 0 && (
+          <p className="winner-sub">
+            {fill(t['result.guessBest'], {
+              names: listJoin(guessWin.map((s) => nameOf(state, s))),
+              correct: Math.max(...reveal.guesses.map((g) => g.correct)),
+              total: reveal.beers.length,
+            })}
+          </p>
+        )}
         {small && <p className="hint">{t['result.smallDecided']}</p>}
         {result?.decidedBy === 'toppen' && <p className="hint">{t['result.decidedBy.toppen']}</p>}
       </section>
@@ -301,35 +316,45 @@ export function Results({ view, state }: Props) {
           // place they start at (1.) and mark it as shared.
           const shown = 1 + group.filter((g) => g.place < place).length
           const shared = group.filter((g) => g.place === place).length > 1
+          const mine = myOrder !== undefined ? myOrder.indexOf(n) + 1 : 0
+          const dots: Dot[] = reveal.orders
+            .filter((o) => o.order.includes(n))
+            .map((o) => ({ place: o.order.indexOf(n) + 1, label: nameOf(state, o.seat), mark: o.seat === mySeat ? ('you' as const) : undefined }))
+            .sort((x, y) => x.place - y.place)
           return (
-            <li key={n} className="list-row">
-              <span className="grow">
-                {fill(t['result.groupRow'], { place: shown, name: b?.name ?? '' })}
-                {shared && <span className="tag">{t['result.shared']}</span>}
-              </span>
-              <span className="hint">
-                {points !== null && <>{fill(t['result.points'], { points })} · </>}
-                {fill(t['result.number'], { number: n })} · {b?.letter}
-              </span>
+            <li key={n} className="rank-item">
+              <details>
+                <summary className="rank-row">
+                  <span className="place-badge">
+                    {shown}.{shared && <small>{t['result.shared']}</small>}
+                  </span>
+                  <span className="grow">
+                    <span className="rank-name">{b?.name}</span>
+                    {points !== null && <Bar value={points} max={maxPoints} label={fill(t['result.points'], { points })} />}
+                    <span className="hint">
+                      {fill(t['result.drinkNo'], { number: n })}
+                      {mine > 0 && <> · {fill(t['result.yourPlace'], { place: mine })}</>}
+                    </span>
+                  </span>
+                  <span className="chev" aria-hidden="true">▾</span>
+                </summary>
+                <div className="rank-detail">
+                  <DotStrip n={reveal.beers.length} dots={dots} label={dots.map((d) => `${d.label} ${d.place}.`).join(', ')} />
+                  <p className="hint">{dots.map((d) => `${d.place}. ${d.label}`).join(' · ')}</p>
+                </div>
+              </details>
             </li>
           )
         })}
       </ol>
+      <p className="hint">{t['result.groupOpen']}</p>
 
       <h2>{t['result.standings']}</h2>
       {small && <p className="hint">{t['result.smallStandings']}</p>}
       {!small && (
         <ol className="list">
           {(result?.standings ?? []).map((s) => (
-          <li key={s.player} className="list-row">
-            <span className="grow">
-              {s.place}. {nameOf(state, Number(s.player))}
-              {s.likhet !== null && <LikenessNote state={state} seat={Number(s.player)} />}
-            </span>
-            <span className="hint">
-              {s.likhet === null ? fill(t['result.bom'], { count: s.bompoeng }) : fill(t['result.likhet'], { percent: percent(s.likhet) })}
-            </span>
-          </li>
+            <StandingRow key={s.player} state={state} standing={s} />
           ))}
         </ol>
       )}
@@ -363,58 +388,75 @@ export function Results({ view, state }: Props) {
       )}
 
       {reveal.guesses.some((g) => g.guesses.length > 0) && <Guessing state={state} />}
-
-      <h2>{t['result.table']}</h2>
-      <div className="table-wrap">
-        <table className="score-table">
-          <thead>
-            <tr>
-              <th scope="col">{t['result.beer']}</th>
-              {reveal.orders.map((s) => (
-                <th key={s.seat} scope="col">
-                  {nameOf(state, s.seat)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {reveal.beers.map((b) => (
-              <tr key={b.number}>
-                <th scope="row">
-                  {b.number}. {b.name}
-                </th>
-                {reveal.orders.map((s) => {
-                  const at = s.order.indexOf(b.number)
-                  return <td key={s.seat}>{at === -1 ? '–' : `${at + 1}.`}</td>
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </main>
   )
 }
 
+const listJoin = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} og ${names[names.length - 1]}`)
+
 /** Seats with the most right guesses, or none when nobody guessed right. */
 const percent = (n: number) => n.toLocaleString('nb-NO', { maximumFractionDigits: 1 })
 
-/** One line under a player in the standings: how their list differs from the group's. */
-function LikenessNote({ state, seat }: { state: GameState; seat: number }) {
+/** One player in the standings: place, likeness, and (opened) where their list differed most. */
+function StandingRow({ state, standing: s }: { state: GameState; standing: StandingData }) {
   const reveal = state.reveal
   const result = reveal?.result
+  const seat = Number(s.player)
+  const name = nameOf(state, seat)
   const order = reveal?.orders.find((o) => o.seat === seat)?.order
-  if (!reveal || !result || !order) return null
+  if (s.likhet === null || !reveal || !result || !order) {
+    return (
+      <li className="rank-item">
+        <div className="rank-row">
+          <span className="place-badge">{s.place}.</span>
+          <span className="grow rank-name">{name}</span>
+          <span className="big-number">{s.likhet === null ? fill(t['result.bom'], { count: s.bompoeng }) : fill(t['result.likhet'], { percent: percent(s.likhet) })}</span>
+        </div>
+      </li>
+    )
+  }
   const places = new Map(result.itemsInPlay.map((n, i) => [n, result.groupPlace[i] ?? 0]))
-  const l = describeLikeness(order, places)
-  const name = (n: number) => reveal.beers.find((b) => b.number === n)?.name ?? ''
-  const parts = l.moves.map((m) => fill(t['likeness.move'], { name: name(m.item), group: m.group, mine: m.mine }))
-  if (l.more > 0) parts.push(fill(t['likeness.more'], { count: l.more }))
+  const kind = describeLikeness(order, places).kind
+  const diffs = differences(order, places)
+  const beerName = (n: number) => reveal.beers.find((b) => b.number === n)?.name ?? ''
+  const row = (
+    <>
+      <span className="place-badge">{s.place}.</span>
+      <span className="grow">
+        <span className="rank-name">{name}</span>
+        <Bar value={s.likhet} max={100} label={fill(t['result.likhet'], { percent: percent(s.likhet) })} />
+        <span className="hint">{t[`likeness.${kind}`]}</span>
+      </span>
+      <span className="big-number">{fill(t['result.likhet'], { percent: percent(s.likhet) })}</span>
+    </>
+  )
+  if (diffs.length === 0) {
+    return (
+      <li className="rank-item">
+        <div className="rank-row">{row}</div>
+      </li>
+    )
+  }
   return (
-    <span className="hint likeness">
-      {t[`likeness.${l.kind}`]}
-      {parts.length > 0 && <> – {parts.join(', ')}</>}
-    </span>
+    <li className="rank-item">
+      <details>
+        <summary className="rank-row">
+          {row}
+          <span className="chev" aria-hidden="true">▾</span>
+        </summary>
+        <div className="rank-detail">
+          <p className="hint">{t['result.diffHeading']}</p>
+          <ul>
+            {diffs.map((d) => (
+              <li key={d.item}>
+                <span className="grow">{beerName(d.item)}</span>
+                <span className="hint">{fill(t['result.diffRow'], { mine: d.mine, group: percent(d.group) })}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </details>
+    </li>
   )
 }
 
@@ -431,12 +473,13 @@ function Guessing({ state }: { state: GameState }) {
   const rows = [...reveal.guesses].sort((a, b) => b.correct - a.correct || a.seat - b.seat)
   const best = rows[0]?.correct ?? 0
   const winners = best > 0 ? rows.filter((r) => r.correct === best).map((r) => nameOf(state, r.seat)) : []
+  const winnerNames = listJoin(winners)
   return (
     <>
       <h2>{t['result.guessing']}</h2>
       <section className="card guess-card">
         <p className="lead">
-          {winners.length > 0 ? fill(t['result.guessWinner'], { names: winners.join(' og ') }) : t['result.guessNone']}
+          {winners.length > 0 ? fill(t['result.guessWinner'], { names: winnerNames }) : t['result.guessNone']}
         </p>
         <p className="hint">{t['result.guessOpen']}</p>
         <ol className="list">
@@ -444,7 +487,10 @@ function Guessing({ state }: { state: GameState }) {
             <li key={r.seat} className="guess-player">
               <details>
                 <summary className="list-row">
-                  <span className="grow">{nameOf(state, r.seat)}</span>
+                  <span className="grow guess-name">
+                    {nameOf(state, r.seat)}
+                    <Bar value={r.correct} max={total} label={fill(t['result.guessRow'], { correct: r.correct, total })} />
+                  </span>
                   <span className="hint">{fill(t['result.guessRow'], { correct: r.correct, total })}</span>
                 </summary>
                 <ul className="guess-detail">

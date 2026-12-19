@@ -103,7 +103,10 @@ export function mostConfused(input: StatsInput): Confusion | null {
 }
 
 export interface Spread {
+  number: number
   beer: string
+  /** Every complete ranking's place for this beer, best first. */
+  places: { seat: number; place: number }[]
   high: { seat: number; place: number }
   low: { seat: number; place: number }
 }
@@ -117,7 +120,8 @@ function spreads(input: StatsInput) {
     const low = places.reduce((a, b) => (b.place > a.place ? b : a))
     const mean = places.reduce((s, p) => s + p.place, 0) / places.length
     const variance = places.reduce((s, p) => s + (p.place - mean) ** 2, 0) / places.length
-    return { n, beer: input.beers.get(n) ?? '', high, low, range: low.place - high.place, variance }
+    const sorted = [...places].sort((a, b) => a.place - b.place || a.seat - b.seat)
+    return { n, beer: input.beers.get(n) ?? '', high, low, range: low.place - high.place, variance, places: sorted }
   })
 }
 
@@ -125,14 +129,14 @@ function spreads(input: StatsInput) {
 export function mostControversial(input: StatsInput): Spread | null {
   const all = spreads(input).sort((a, b) => b.range - a.range || b.variance - a.variance || a.n - b.n)
   const top = all[0]
-  return top !== undefined && top.range >= 2 ? { beer: top.beer, high: top.high, low: top.low } : null
+  return top !== undefined && top.range >= 2 ? { number: top.n, beer: top.beer, places: top.places, high: top.high, low: top.low } : null
 }
 
 /** The beer the players agreed about most. */
 export function mostAgreed(input: StatsInput): Spread | null {
   const all = spreads(input).sort((a, b) => a.range - b.range || a.variance - b.variance || a.n - b.n)
   const top = all[0]
-  return top !== undefined && input.orders.size >= 3 ? { beer: top.beer, high: top.high, low: top.low } : null
+  return top !== undefined && input.orders.size >= 3 ? { number: top.n, beer: top.beer, places: top.places, high: top.high, low: top.low } : null
 }
 
 export interface HotTake {
@@ -237,4 +241,63 @@ export function servingOrder(input: StatsInput): 'early' | 'late' | 'none' | nul
   if (rho >= 0.4) return 'early'
   if (rho <= -0.4) return 'late'
   return 'none'
+}
+
+/** Every guessed beer with how many recognised it, most recognised first. */
+export function recognitionList(input: StatsInput): { number: number; name: string; correct: number; guessed: number }[] {
+  const rows = new Map<number, { number: number; name: string; correct: number; guessed: number }>()
+  for (const list of input.guesses.values()) {
+    for (const g of list) {
+      const r = rows.get(g.number) ?? { number: g.number, name: input.beers.get(g.number) ?? '', correct: 0, guessed: 0 }
+      r.guessed++
+      if (g.correct) r.correct++
+      rows.set(g.number, r)
+    }
+  }
+  return [...rows.values()].sort((a, b) => b.correct - a.correct || a.number - b.number)
+}
+
+/** Wrong guesses made at least twice, most common first. */
+export function confusions(input: StatsInput): Confusion[] {
+  const counts = new Map<string, Confusion>()
+  for (const list of input.guesses.values()) {
+    for (const g of list) {
+      if (g.correct) continue
+      const beer = input.beers.get(g.number) ?? ''
+      const key = `${beer}\u0000${g.name}`
+      const c = counts.get(key) ?? { beer, guessedAs: g.name, times: 0 }
+      c.times++
+      counts.set(key, c)
+    }
+  }
+  return [...counts.values()].filter((c) => c.times >= 2).sort((a, b) => b.times - a.times || a.beer.localeCompare(b.beer, 'nb'))
+}
+
+/** The group's place for each drink in serving order, and the average of the first and last third. */
+export function servingSeries(input: StatsInput): { series: { number: number; place: number }[]; first: number; last: number } | null {
+  const series = [...input.groupPlace.entries()].map(([number, place]) => ({ number, place })).sort((a, b) => a.number - b.number)
+  if (series.length < 4) return null
+  const third = Math.max(1, Math.floor(series.length / 3))
+  const avg = (xs: { place: number }[]) => xs.reduce((s, x) => s + x.place, 0) / xs.length
+  return { series, first: avg(series.slice(0, third)), last: avg(series.slice(-third)) }
+}
+
+/** Where one list differs most from the group's: two places or more, largest first. */
+export function differences(
+  order: readonly number[],
+  groupPlace: ReadonlyMap<number, number>,
+  limit = 4,
+): { item: number; mine: number; group: number }[] {
+  const shared = (place: number) => [...groupPlace.values()].filter((p) => p === place).length
+  return order
+    .map((item, i) => {
+      const average = groupPlace.get(item) ?? i + 1
+      const half = (shared(average) - 1) / 2
+      const group = Math.min(average + half, Math.max(average - half, i + 1))
+      return { item, mine: i + 1, group, distance: Math.abs(group - (i + 1)) }
+    })
+    .filter((d) => d.distance >= 2)
+    .sort((a, b) => b.distance - a.distance || a.mine - b.mine)
+    .slice(0, limit)
+    .map(({ item, mine, group }) => ({ item, mine, group }))
 }

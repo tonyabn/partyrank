@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  confusions,
   groupAgreement,
   hotTakes,
   likenessBetween,
   mostAgreed,
   mostConfused,
   mostControversial,
+  recognitionList,
   recognized,
   servingOrder,
+  servingSeries,
   tastePairs,
 } from '../../src/core/stats.ts'
 import type { StatsInput } from '../../src/core/stats.ts'
@@ -66,11 +69,25 @@ describe('fun facts', () => {
   })
 
   it('find the most controversial and the most agreed beer, with who placed it where', () => {
-    expect(mostControversial(input())).toEqual({ beer: 'Mack', high: { seat: 3, place: 1 }, low: { seat: 1, place: 4 } })
-    expect(mostAgreed(input())).toEqual({ beer: 'Aass', high: { seat: 1, place: 3 }, low: { seat: 1, place: 3 } })
+    expect(mostControversial(input())).toMatchObject({ beer: 'Mack', high: { seat: 3, place: 1 }, low: { seat: 1, place: 4 } })
+    expect(mostAgreed(input())).toMatchObject({ beer: 'Aass', high: { seat: 1, place: 3 }, low: { seat: 1, place: 3 } })
     const two = input({ orders: new Map([[1, [1, 2, 3, 4]], [2, [1, 2, 3, 4]]]) })
     expect(mostControversial(two)).toBeNull()
     expect(mostAgreed(two)).toBeNull()
+  })
+
+  it('list every place for the spread beers, and the lists behind the graphs', () => {
+    expect(mostControversial(input())!.places).toEqual([{ seat: 3, place: 1 }, { seat: 1, place: 4 }, { seat: 2, place: 4 }])
+    expect(mostAgreed(input())!.number).toBe(3)
+    expect(recognitionList(input())).toEqual([
+      { number: 1, name: 'Ringnes', correct: 2, guessed: 3 },
+      { number: 3, name: 'Aass', correct: 2, guessed: 3 },
+      { number: 2, name: 'Hansa', correct: 0, guessed: 3 },
+    ])
+    expect(confusions(input())).toEqual([{ beer: 'Hansa', guessedAs: 'Ringnes', times: 2 }])
+    const s = servingSeries(input({ groupPlace: new Map([[1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6]]) }))!
+    expect(s.series.map((p) => p.number)).toEqual([1, 2, 3, 4, 5, 6])
+    expect([s.first, s.last]).toEqual([1.5, 5.5])
   })
 
   it('give each player their biggest difference from the group, when it is big enough', () => {

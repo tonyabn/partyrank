@@ -780,3 +780,247 @@ textarea {
   display: block;
   white-space: pre-wrap;
 }
+
+/* Results: rows, badges and small graphs ------------------------------- */
+.rank-item + .rank-item {
+  border-top: 1px solid var(--color-line);
+}
+
+.rank-item summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.rank-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.rank-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-target);
+  padding: var(--space-2) 0;
+  color: var(--color-text);
+}
+
+.rank-row .grow {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.rank-item details[open] .rank-row .chev,
+.rank-row .chev {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.rank-item details[open] .chev {
+  transform: rotate(180deg);
+}
+
+.rank-name {
+  font-weight: 600;
+}
+
+.place-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.4rem;
+  min-height: 2.4rem;
+  border-radius: 999px;
+  background: var(--color-chip);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.place-badge small {
+  font-size: 0.6rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.big-number {
+  flex: none;
+  font-family: inherit;
+  letter-spacing: normal;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-detail {
+  margin: 0 0 var(--space-3);
+  padding-left: calc(2.4rem + var(--space-3));
+}
+
+.rank-detail ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rank-detail li {
+  display: grid;
+  padding: 0.25rem 0;
+  color: var(--color-text);
+}
+
+.winner-sub {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.bar {
+  display: block;
+  width: 100%;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--color-line);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-primary);
+}
+
+.bar-cell {
+  flex: none;
+  width: 3.5rem;
+}
+
+.rank-row .bar {
+  max-width: 12rem;
+  margin: 0.15rem 0;
+}
+
+.strip,
+.columns {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: var(--space-2) 0;
+}
+
+.strip-line {
+  stroke: var(--color-line);
+  stroke-width: 2;
+}
+
+.strip-dot {
+  fill: var(--color-primary);
+  opacity: 0.85;
+}
+
+.strip-you {
+  fill: var(--color-apricot);
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+}
+
+.strip-group {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.strip-text {
+  fill: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.column {
+  fill: var(--color-primary);
+}
+
+.fact-card {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-mint);
+}
+
+.fact-card h3 {
+  margin: 0 0 var(--space-1);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.fact-card p {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text);
+}
+
+.fact-card .fact-big {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.fact-rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fact-rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2rem var(--space-2);
+  align-items: center;
+  color: var(--color-text);
+}
+
+.fact-rows li .bar {
+  grid-column: 1 / -1;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.legend i {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  margin-right: 0.3rem;
+  border-radius: 999px;
+  background: var(--color-primary);
+  vertical-align: -0.05rem;
+}
+
+.legend i.you {
+  background: var(--color-apricot);
+  outline: 1.5px solid var(--color-text);
+}
+
+.legend i.group {
+  border-radius: 1px;
+  background: none;
+  outline: 2px solid var(--color-text);
+  transform: rotate(45deg) scale(0.8);
+}
+
+.guess-name {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.guess-name .bar {
+  max-width: 10rem;
+}
