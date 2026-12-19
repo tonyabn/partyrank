@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { describeLikeness } from '../core/likeness.ts'
+import { FunFacts } from './FunFacts.tsx'
 import type { GameState } from '../core/reply.ts'
 import { fill, t } from '../core/texts.ts'
 import type { GameView } from '../game/useGame.ts'
@@ -341,6 +342,8 @@ export function Results({ view, state }: Props) {
           {t['result.outside']}: {outside.map((p) => p.nickname).join(', ')}
         </p>
       )}
+
+      <FunFacts state={state} />
 
       {(state.notes ?? []).length > 0 && (
         <>
