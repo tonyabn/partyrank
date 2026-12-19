@@ -754,3 +754,29 @@ textarea {
 .likeness {
   display: block;
 }
+
+.note-toggle {
+  display: block;
+  text-align: left;
+  font-size: 0.9em;
+}
+
+.note-field {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.note-field textarea {
+  width: 100%;
+}
+
+.note-actions {
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.note-text {
+  display: block;
+  white-space: pre-wrap;
+}

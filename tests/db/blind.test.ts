@@ -399,6 +399,61 @@ describe('the reveal', () => {
   })
 })
 
+describe('tasting notes', () => {
+  const SECRET = 'Smaker kanel og appelsin'
+
+  it('are allowed only for poured drinks, while tasting and after the reveal', async () => {
+    const p = await party()
+    ok(await p.run('Kari', 'set_beers', { names: BEERS }))
+    ok(await p.run('Kari', 'set_roles', { wrapper: 2, shuffler: 3 }))
+    ok(await p.run('Kari', 'start_game'))
+    refused(await p.run('Nina', 'note', { number: 1, text: SECRET }), 'wrong_phase')
+    const q = await party()
+    await throughShuffle(q)
+    refused(await q.run('Nina', 'note', { number: 1, text: SECRET }), 'invalid_input')
+    ok(await q.run('Kari', 'open_next'))
+    ok(await q.run('Nina', 'note', { number: 1, text: SECRET }))
+    refused(await q.run('Nina', 'note', { number: 2, text: SECRET }), 'invalid_input')
+    expect((await q.state('Nina')).notes).toEqual([{ number: 1, text: SECRET }])
+  })
+
+  it('are shown to their writer only: not to the host or anyone else, not even after the reveal', async () => {
+    const p = await party()
+    await throughShuffle(p)
+    await pourAll(p)
+    const rev = (await p.state('Ola')).game.rev
+    ok(await p.run('Nina', 'note', { number: 3, text: SECRET }))
+    // Writing a note does not poke the others.
+    expect((await p.state('Ola')).game.rev).toBe(rev)
+    for (const who of ['Kari', 'Ola', 'Per']) {
+      expect(JSON.stringify(await p.state(who))).not.toContain(SECRET)
+      expect((await p.state(who)).notes).toEqual([])
+    }
+    const orders: Record<string, number[]> = { Kari: [1, 2, 3, 4], Ola: [1, 3, 2, 4], Per: [2, 1, 3, 4], Nina: [4, 3, 2, 1] }
+    for (const [who, order] of Object.entries(orders)) ok(await p.run(who, 'set_order', { order }))
+    ok(await p.run('Kari', 'reveal'))
+    for (const who of ['Kari', 'Ola', 'Per']) expect(JSON.stringify(await p.state(who))).not.toContain(SECRET)
+    expect((await p.state('Nina')).notes).toEqual([{ number: 3, text: SECRET }])
+    ok(await p.run('Nina', 'note', { number: 4, text: 'Etterpå: for søt' }))
+    expect((await p.state('Nina')).notes.map((n: any) => n.number)).toEqual([3, 4])
+  })
+
+  it('keep line breaks, refuse long or odd text, and an empty note removes it', async () => {
+    const p = await party()
+    await throughShuffle(p)
+    await pourAll(p)
+    ok(await p.run('Ola', 'note', { number: 1, text: '  Mørk\r\n\n\n\nlakris   og  kaffe  ' }))
+    expect((await p.state('Ola')).notes).toEqual([{ number: 1, text: 'Mørk\n\nlakris og kaffe' }])
+    ok(await p.run('Ola', 'note', { number: 2, text: 'æ'.repeat(300) }))
+    refused(await p.run('Ola', 'note', { number: 2, text: 'x'.repeat(301) }), 'invalid_input')
+    refused(await p.run('Ola', 'note', { number: 2, text: 'a\u0007b' }), 'invalid_input')
+    refused(await p.run('Ola', 'note', { number: 2, text: 'a\u202Eb' }), 'invalid_input')
+    refused(await p.run('Ola', 'note', { number: 2 }), 'invalid_input')
+    ok(await p.run('Ola', 'note', { number: 1, text: '   ' }))
+    expect((await p.state('Ola')).notes.map((n: any) => n.number)).toEqual([2])
+  })
+})
+
 describe('likeness (the listomania rule)', () => {
   const likeness = async (order: number[], low: number[], high: number[]) => {
     const rows = await t.owner<{ v: number }>(

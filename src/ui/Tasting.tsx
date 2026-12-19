@@ -5,6 +5,7 @@ import type { GameState } from '../core/reply.ts'
 import { fill, t } from '../core/texts.ts'
 import type { GameView } from '../game/useGame.ts'
 import { PlayerRows, StatusNotices } from './Lobby.tsx'
+import { NoteField } from './Note.tsx'
 import { ConfirmDialog, Notice } from './parts.tsx'
 import { useRun } from './useRun.ts'
 
@@ -128,6 +129,9 @@ export function Tasting({ view, state }: Props) {
     </label>
   )
 
+  const noteOf = (n: number) => state.notes?.find((x) => x.number === n)?.text ?? ''
+  const note = (n: number) => <NoteField key={`note-${n}`} view={view} gameId={state.game.id} number={n} text={noteOf(n)} />
+
   const isHost = state.me?.host === true
   const unlocked = state.players.filter((p) => !p.locked).map((p) => p.nickname)
   const rows: ReactNode[] = []
@@ -140,6 +144,7 @@ export function Tasting({ view, state }: Props) {
         <span className="grow rank-body">
           <strong>{fill(t['taste.short'], { number: n })}</strong>
           {guessField(n)}
+          {note(n)}
         </span>
         {!mine.locked && (
           <span className="rank-arrows">
@@ -208,6 +213,7 @@ export function Tasting({ view, state }: Props) {
                     </button>
                   </span>
                   {guessField(n)}
+                  {note(n)}
                 </span>
               </li>
             ))}
@@ -251,6 +257,7 @@ export function Tasting({ view, state }: Props) {
           </button>
         )}
         <p className="hint">{t['rank.secret']}</p>
+        <p className="hint">{t['note.private']}</p>
       </section>
 
       <h2>{t['taste.status']}</h2>

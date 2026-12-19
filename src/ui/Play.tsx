@@ -342,6 +342,23 @@ export function Results({ view, state }: Props) {
         </p>
       )}
 
+      {(state.notes ?? []).length > 0 && (
+        <>
+          <h2>{t['result.notes']}</h2>
+          <ul className="list">
+            {(state.notes ?? []).map((note) => (
+              <li key={note.number} className="list-row">
+                <span className="grow">
+                  <strong>{fill(t['result.noteRow'], { number: note.number, name: beer(note.number)?.name ?? '' })}</strong>
+                  <span className="note-text">{note.text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="hint">{t['note.private']}</p>
+        </>
+      )}
+
       {reveal.guesses.some((g) => g.guesses.length > 0) && <Guessing state={state} />}
 
       <h2>{t['result.table']}</h2>

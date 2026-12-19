@@ -84,6 +84,8 @@ export interface GameState {
   mine?: { scores: Score[]; order: number[]; locked: boolean; guesses: Guess[] }
   /** While tasting: every beer in play, for the guessing contest. */
   options?: Option[]
+  /** The player's own tasting notes; never anyone else's. */
+  notes?: { number: number; text: string }[]
   reveal?: {
     beers: { number: number; name: string; letter: string }[]
     scores: { seat: number; scores: Score[] }[]
@@ -223,6 +225,12 @@ export function parseState(v: unknown): GameState | null {
           return { number: need(isInt(q.number), q.number as number), item: need(isStr(q.item), q.item as string) }
         }),
       }
+    }
+    if (o.notes !== undefined) {
+      state.notes = list(o.notes, (x) => {
+        const q = need(isObj(x), x as Obj)
+        return { number: need(isInt(q.number), q.number as number), text: need(isStr(q.text), q.text as string) }
+      })
     }
     if (o.options !== undefined) {
       state.options = list(o.options, (x) => {
